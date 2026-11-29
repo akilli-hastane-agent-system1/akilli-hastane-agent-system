@@ -97,6 +97,48 @@ def ileri_zincirleme(bilgi_tabani):
     }
     
     
+# 3. ACIKLAMA MEKANIZMASI (EXPLANATION FACILITY)
+
+# Ileri zincirlemenin kayitlarindan adim adim
+# "Neden-Sonuc" aciklamasi uretir.
+def aciklama_uret(cikarim_sonucu):
+
+    # Her satir aciklamanin bir satiridir
+    satirlar = []
+
+    # iz ve tetiklenen kurallar ayni sirada tutuldugu icin
+    # zip ile her turu kendi kuraliyla eslestiririz
+    adimlar = zip(cikarim_sonucu["iz"],
+                  cikarim_sonucu["tetiklenen_kurallar"])
+
+    for adim, kural in adimlar:
+
+        # Kuralin IF kismi: hangi kosullar saglandi?
+        kosul_metinleri = []
+
+        for kosul in kural["kosullar"]:
+            kosul_metinleri.append(kosul)
+
+        for semptom in kural["semptomlar"]:
+            kosul_metinleri.append("semptom: " + semptom)
+
+        satirlar.append(
+            f"Adim {adim['tur']}: {kural['kural_id']} - {kural['kural_adi']}"
+        )
+        satirlar.append("   EGER  : " + " VE ".join(kosul_metinleri))
+        satirlar.append("   O HALDE: " + kural["sonuc"])
+        satirlar.append("   Gerekce: " + kural["aciklama"])
+
+        # Ayni turda birden fazla kural saglandiysa cakisma bilgisi
+        if len(adim["cakisma_kumesi"]) > 1:
+            satirlar.append(
+                "   Cakisma: " + ", ".join(adim["cakisma_kumesi"])
+                + f" saglandi, oncelik {kural['oncelik']} ile "
+                + f"{kural['kural_id']} secildi."
+            )
+
+    return satirlar
+    
 
 # TEST ALANI
 
@@ -140,3 +182,14 @@ if __name__ == "__main__":
                   f"cakisma kumesi={adim['cakisma_kumesi']} "
                   f"-> secilen={adim['secilen_kural']} "
                   f"-> eklenen olgu={adim['eklenen_olgu']}")
+             
+
+    print("\n" + "=" * 60)
+    print("ACIKLAMA MEKANIZMASI TESTI")
+    print("=" * 60)
+
+    sonuc = ileri_zincirleme(bilgi_tabani_olustur(hasta1))
+
+    print(f"\nHasta {hasta1.hasta_id} icin karar neden verildi?\n")
+    for satir in aciklama_uret(sonuc):
+        print(satir)
