@@ -139,6 +139,56 @@ def aciklama_uret(cikarim_sonucu):
 
     return satirlar
     
+    
+# 4. ANA FONKSIYON: CIKARIM VE NIHAI KARAR
+
+# Cikarimi yapar, nihai karari secer ve hastaya yazar.
+def cikarim_yap(hasta):
+
+    # Bilgi tabani -> ileri zincirleme -> aciklama
+    bilgi_tabani = bilgi_tabani_olustur(hasta)
+    sonuc = ileri_zincirleme(bilgi_tabani)
+    aciklama = aciklama_uret(sonuc)
+
+    # Ateslenen kurallardan sadece nihai olanlar arasinda
+    # en yuksek oncelikli kural secilir (ara sonuclar elenir)
+    nihai_kural = cakisma_coz(sonuc["tetiklenen_kurallar"], sadece_nihai=True)
+
+    # Hicbir nihai kural ateslenmediyse standart muayene
+    if nihai_kural is None:
+        karar = {
+            "kural_id": None,
+            "on_tani": "Kural tabaninda risk bulgusu tespit edilmedi",
+            "hedef_birim": "Muayene_Kat_1",
+            "oncelik": 0
+        }
+    else:
+        karar = {
+            "kural_id": nihai_kural["kural_id"],
+            "on_tani": nihai_kural["sonuc"],
+            "hedef_birim": nihai_kural["hedef_birim"],
+            "oncelik": nihai_kural["oncelik"]
+        }
+
+    # Nihai karari aciklamanin sonuna ekle
+    aciklama.append(
+        f"NIHAI KARAR: {karar['on_tani']} -> {karar['hedef_birim']}"
+    )
+
+    if nihai_kural is not None:
+        aciklama.append(
+            f"   Sebep: ulasilan nihai sonuclar arasinda en yuksek "
+            f"oncelik ({karar['oncelik']}) {karar['kural_id']} kuralina aittir."
+        )
+
+    # Modul 1'deki ortak alani doldur
+    hasta.on_tani_ve_hedef_birim = karar
+
+    return {
+        "karar": karar,
+        "aciklama": aciklama,
+        "cikarim": sonuc
+    }
 
 # TEST ALANI
 
@@ -192,4 +242,49 @@ if __name__ == "__main__":
 
     print(f"\nHasta {hasta1.hasta_id} icin karar neden verildi?\n")
     for satir in aciklama_uret(sonuc):
+        print(satir)
+        
+        
+    
+    print("\n" + "=" * 60)
+    print("NIHAI KARAR TESTI")
+    print("=" * 60)
+
+    # Test 3: risk bulgusu olmayan hasta
+    hasta3 = HastaVakasi(
+        hasta_id="H003",
+        ad_soyad="Test Hasta 3",
+        yas=30,
+        ates=36.6,
+        nabiz=75,
+        agri_seviyesi=2,
+        semptomlar=["bas_agrisi"],
+        baslangic_konumu="Acil_Giris"
+    )
+
+    # Test 4: tansiyon ve tahlil sonuclari olan hasta
+    hasta4 = HastaVakasi(
+        hasta_id="H004",
+        ad_soyad="Test Hasta 4",
+        yas=60,
+        ates=38.5,
+        nabiz=115,
+        agri_seviyesi=4,
+        semptomlar=["halsizlik"],
+        baslangic_konumu="Acil_Giris"
+    )
+    # HastaVakasi'nda olmayan alanlar sonradan eklenir
+    hasta4.sistolik_tansiyon = 85
+    hasta4.tahlil_sonuclari = {"wbc": 15000, "crp": 40, "hemoglobin": 10}
+
+    for hasta in [hasta1, hasta2, hasta3, hasta4]:
+
+        cikarim_yap(hasta)
+        karar = hasta.on_tani_ve_hedef_birim
+
+        print(f"\n{hasta.hasta_id}: {karar['on_tani']} "
+              f"-> {karar['hedef_birim']}")
+
+    print(f"\nHasta {hasta4.hasta_id} icin tam aciklama:\n")
+    for satir in cikarim_yap(hasta4)["aciklama"]:
         print(satir)
