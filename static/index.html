@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Hastane ve Otonom Acil Müdahale Sistemi</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 820px;
+            margin: 48px auto;
+            padding: 0 20px;
+            color: #1f2937;
+            background-color: #f8fafc;
+        }
+        .kart {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            color: #0f172a;
+        }
+        .durum {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            font-size: 0.95rem;
+        }
+        a {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="kart">
+        <h1>Akıllı Hastane ve Otonom Acil Müdahale Sistemi</h1>
+        <p>ISE 315 Yapay Zeka Dersi Dönem Projesi — Web Arayüzü Başlangıç Taslağı</p>
+        <div id="durum" class="durum">Sistem durumu kontrol ediliyor...</div>
+        <p style="margin-top: 16px;">
+            API dokümantasyonu için <a href="/docs">/docs</a> sayfasını kullanabilirsiniz.
+        </p>
+    </div>
+
+    <script>
+        fetch("/api/saglik")
+            .then((r) => r.json())
+            .then((veri) => {
+                document.getElementById("durum").textContent =
+                    "Sunucu durumu: " + veri.durum +
+                    " | Aktif modüller: " + veri.aktif_moduller.join(", ") +
+                    " | Beklenen modül: " + veri.beklenen_moduller.join(", ");
+            })
+            .catch(() => {
+                document.getElementById("durum").textContent = "Sunucuya bağlanılamadı.";
+            });
+    </script>
+</body>
+</html>
