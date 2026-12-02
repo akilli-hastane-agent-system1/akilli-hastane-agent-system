@@ -1,10 +1,10 @@
-# suanlik modul 2 bilgili aramada tek rolde 2 kisi bulundugundan dolayi
-# bu kisim ortak bir arayuz olmasi adina kurulmustur
-# buradan ilerlenecektir
+# modul 2 bilgili arama (rol 4) ortak altyapi ve sezgisel fonksiyonlar
+# A* ve Greedy algoritmalari buradaki BilgiliAramaAjani uzerinden calisir
 
 
 import math 
 
+from modul1_ajan_peas import PEASModeli
 from modul2_bilgisiz_arama import BilgisizAramaAjani
 # rol 3 seymanurun bilgisiz ajani
 
@@ -71,13 +71,25 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
         super().__init__(hastane_ortami) # bilgisiz arama constructoru
 
         self.ajan_kodu = "AJAN-02B"
-        self.ajan_adi = "Bilgili arama Ajanı"
-        self.hedef_modul = "Modul 2 bilgili arama"
+        self.ajan_adi = "Bilgili Arama Ajanı"
+        self.hedef_modul = "Modül 2 (Bilgili Arama)"
+        self.peas = PEASModeli(
+            performans_olcutleri=[
+                "En düşük yol maliyeti (A*) ve hedefe hızlı yönelim (Greedy)",
+                "Sezgisel fonksiyon h(n) ile genişletilen düğüm sayısının azaltılması",
+                "Minimum hesaplama süresi (ms)"
+            ],
+            ortam_tanimi="Hastane yerleşkesi durum uzayı grafı G=(V,E) ve düğüm koordinatları",
+            eyleyiciler=["Otonom sedye/ilaç robotu rota yönlendirmesi"],
+            algilayicilar=["Konum düğüm sensörü", "Koridor maliyet haritası", "Düğüm (x, y) koordinat haritası"]
+        )
         self.koordinatlar = hastane_ortami.dugum_koordinatlari # koordinatlar , x y
 
     def h_sezgisel(self, dugum, hedef, sezgisel_adi="MNHTN"):
-
-        return sezgiseller[sezgisel_adi.upper()](self.koordinatlar, dugum, hedef)
+        ad = sezgisel_adi.upper()
+        if ad not in sezgiseller:
+            raise ValueError(f"Desteklenmeyen sezgisel: {sezgisel_adi}")
+        return sezgiseller[ad](self.koordinatlar, dugum, hedef)
 
         # bilgili arama algoritmalari icin ortak tanimlama
         # sezgiseller["SLD"] gibi direkt kullanim icin
@@ -104,6 +116,8 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
     def hasta_icin_rota_hesapla(self, hasta, hedef_birim=None, algoritma="ASTAR", sezgisel_adi="MNHTN"):
 
         hedef = hedef_birim if hedef_birim is not None else hasta.on_tani_ve_hedef_birim
+        if isinstance(hedef, dict):
+            hedef = hedef.get("hedef_birim")
 
         if hasta.baslangic_konumu not in self.graf or hedef not in self.graf:
             hasta.hesaplanan_rota = None
@@ -120,7 +134,11 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
         self.algila(istek)
         sonuc = self.karar_uret(istek)
         hasta.hesaplanan_rota = sonuc["rota"]
-        self.eyleme_gec(f"{hasta.hasta_id}: {' -> '.join(sonuc['rota'])} (maliyet {sonuc['toplam_maliyet']})")
+
+        if sonuc["rota"] is None:
+            self.eyleme_gec(f"{hasta.hasta_id}: rota bulunamadi ({hasta.baslangic_konumu} -> {hedef})")
+        else:
+            self.eyleme_gec(f"{hasta.hasta_id}: {' -> '.join(sonuc['rota'])} (maliyet {sonuc['toplam_maliyet']})")
 
         return sonuc
 

@@ -86,13 +86,19 @@ def sezgisel_tablosu(ajan, hastane, hedef):
     print(f" {'Dugum':<20} | {'Manhattan':>9} | {'SLD':>7} | {'Gercek (h*)':>11}")
     print(" " + "." * 56)
 
+    kabul_edilebilir = True
     for dugum in hastane.hastane_grafi:
         h_m = ajan.h_sezgisel(dugum, hedef, "MNHTN")
         h_s = round(ajan.h_sezgisel(dugum, hedef, "SLD"), 2)
         h_gercek = optimal_maliyet(ajan, dugum, hedef)
+        if h_m > h_gercek or h_s > h_gercek:
+            kabul_edilebilir = False
         print(f" {dugum:<20} | {h_m:>9} | {h_s:>7} | {h_gercek:>11}")
 
-    print("\n Her satirda Manhattan ve SLD <= gercek maliyet -> iki sezgisel de kabul edilebilir.")
+    if kabul_edilebilir:
+        print("\n Her satirda Manhattan ve SLD <= gercek maliyet -> iki sezgisel de kabul edilebilir.")
+    else:
+        print("\n Bazi dugumlerde h(n) > gercek maliyet -> kabul edilebilirlik ihlal edildi.")
 
 
 def senaryo_tablosu(ajan, numara, baslangic, hedef):
