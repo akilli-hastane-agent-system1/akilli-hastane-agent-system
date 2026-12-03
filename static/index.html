@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Hastane ve Acil Müdahale Sistemi</title>
+    <link rel="stylesheet" href="/static/style.css?v=7">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-ic">
+            <h1>Akıllı Hastane ve Acil Müdahale Sistemi</h1>
+            <div class="alt-baslik">ISE 315 Dönem Projesi</div>
+
+            <nav class="sekmeler">
+                <button class="sekme-btn aktif" data-sekme="sekme-demo">Canlı Demo</button>
+                <button class="sekme-btn" data-sekme="sekme-modul1">Modül 1: Ajanlar</button>
+                <button class="sekme-btn" data-sekme="sekme-modul2">Modül 2: Arama</button>
+                <button class="sekme-btn" data-sekme="sekme-modul3">Modül 3: Kaynak</button>
+                <button class="sekme-btn" data-sekme="sekme-modul4">Modül 4: Kurallar</button>
+                <button class="sekme-btn" data-sekme="sekme-modul5">Modül 5: Bulanık Triyaj</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="konteyner">
+        <div id="hata-kutusu" class="hata-kutusu"></div>
+
+        <!-- CANLI DEMO -->
+        <section id="sekme-demo" class="sekme-icerik aktif">
+            <div class="kart">
+                <div class="ust-bar">
+                    <div class="ust-bar-sol">
+                        <select id="hazir-senaryo" style="width: 320px;"></select>
+                        <button type="button" id="btn-rastgele-vaka" class="btn btn-ikincil">Rastgele Vaka</button>
+                    </div>
+                    <button type="submit" form="hasta-formu" class="btn btn-ana">Çalıştır</button>
+                </div>
+
+                <form id="hasta-formu">
+                    <div class="form-grid">
+                        <div>
+                            <label for="ad-soyad">Hasta Adı</label>
+                            <input type="text" id="ad-soyad" value="Ahmet Yılmaz" required>
+                        </div>
+                        <div>
+                            <label for="yas">Yaş</label>
+                            <input type="number" id="yas" min="0" max="120" value="64" required>
+                        </div>
+                        <div>
+                            <label for="ates">Ateş (°C)</label>
+                            <input type="number" id="ates" step="0.1" min="25" max="45" value="38.6" required>
+                        </div>
+                        <div>
+                            <label for="nabiz">Nabız</label>
+                            <input type="number" id="nabiz" min="20" max="250" value="118" required>
+                        </div>
+                        <div>
+                            <label for="agri">Ağrı (0–10)</label>
+                            <input type="number" id="agri" step="0.1" min="0" max="10" value="8" required>
+                        </div>
+                        <div>
+                            <label for="baslangic-konumu">Başlangıç Yeri</label>
+                            <select id="baslangic-konumu"></select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>Semptomlar</label>
+                        <div class="semptom-satir" id="semptom-kutulari">
+                            <label class="semptom-secim"><input type="checkbox" value="gogus_agrisi" checked> Göğüs ağrısı</label>
+                            <label class="semptom-secim"><input type="checkbox" value="nefes_darligi" checked> Nefes darlığı</label>
+                            <label class="semptom-secim"><input type="checkbox" value="oksuruk"> Öksürük</label>
+                            <label class="semptom-secim"><input type="checkbox" value="halsizlik"> Halsizlik</label>
+                            <label class="semptom-secim"><input type="checkbox" value="karin_agrisi"> Karın ağrısı</label>
+                            <label class="semptom-secim"><input type="checkbox" value="bas_agrisi"> Baş ağrısı</label>
+                            <label class="semptom-secim"><input type="checkbox" value="bilinc_bulanikligi"> Bilinç bulanıklığı</label>
+                        </div>
+                    </div>
+
+                    <details class="ek-ayarlar">
+                        <summary>Ek Ölçümler ve Algoritma Ayarları</summary>
+                        <div class="ek-ayarlar-ic">
+                            <div>
+                                <label for="hasta-id">Hasta Kodu</label>
+                                <input type="text" id="hasta-id" value="H-101">
+                            </div>
+                            <div>
+                                <label for="sistolik">Sistolik Tansiyon</label>
+                                <input type="number" id="sistolik" min="0" step="1" placeholder="Örn: 85">
+                            </div>
+                            <div>
+                                <label for="diyastolik">Diyastolik Tansiyon</label>
+                                <input type="number" id="diyastolik" min="0" step="1" placeholder="Örn: 55">
+                            </div>
+                            <div>
+                                <label for="wbc">WBC</label>
+                                <input type="number" id="wbc" min="0" step="1" placeholder="14500">
+                            </div>
+                            <div>
+                                <label for="crp">CRP</label>
+                                <input type="number" step="0.1" min="0" id="crp" placeholder="35">
+                            </div>
+                            <div>
+                                <label for="hemoglobin">Hemoglobin</label>
+                                <input type="number" step="0.1" min="0" id="hemoglobin" placeholder="10.2">
+                            </div>
+                            <div>
+                                <label for="algoritma-secim">Rota Algoritması</label>
+                                <select id="algoritma-secim">
+                                    <option value="ASTAR">A*</option>
+                                    <option value="GREEDY">Greedy</option>
+                                    <option value="UCS">UCS</option>
+                                    <option value="BFS">BFS</option>
+                                    <option value="DFS">DFS</option>
+                                    <option value="IDS">IDS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="sezgisel-secim">Sezgisel / Derinlik</label>
+                                <div style="display: flex; gap: 6px;">
+                                    <select id="sezgisel-secim">
+                                        <option value="MNHTN">Manhattan</option>
+                                        <option value="SLD">SLD</option>
+                                    </select>
+                                    <select id="derinlik-secim" title="Minimax Derinliği">
+                                        <option value="1">D=1</option>
+                                        <option value="2" selected>D=2</option>
+                                        <option value="3">D=3</option>
+                                        <option value="4">D=4</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                </form>
+            </div>
+
+            <!-- 4 ÖZET KARTI -->
+            <div class="ozet-grid">
+                <div class="ozet-kart">
+                    <div class="ozet-baslik">1. Triyaj (Modül 5)</div>
+                    <div id="kpi-fuzzy-skor" class="ozet-deger">-</div>
+                    <div id="kpi-fuzzy-alt" class="ozet-alt">-</div>
+                </div>
+                <div class="ozet-kart">
+                    <div class="ozet-baslik">2. Ön Tanı ve Sevk (Modül 4)</div>
+                    <div id="kpi-tani" class="ozet-deger">-</div>
+                    <div id="kpi-birim" class="ozet-alt">-</div>
+                </div>
+                <div class="ozet-kart">
+                    <div class="ozet-baslik">3. Rota (Modül 2)</div>
+                    <div id="kpi-rota-maliyet" class="ozet-deger">-</div>
+                    <div id="kpi-rota-yol" class="ozet-alt">-</div>
+                </div>
+                <div class="ozet-kart">
+                    <div class="ozet-baslik">4. Kaynak Seçimi (Modül 3)</div>
+                    <div id="kpi-kaynak-slot" class="ozet-deger">-</div>
+                    <div id="kpi-kaynak-alt" class="ozet-alt">-</div>
+                </div>
+            </div>
+
+            <!-- ADIM 1: MODÜL 5 -->
+            <div class="kart">
+                <div class="bolum-baslik">
+                    <span class="adim-no">1</span>
+                    <h2 style="margin: 0;">Bulanık Triyaj Değerlendirmesi (Modül 5)</h2>
+                </div>
+                <div class="iki-sutun">
+                    <div>
+                        <h3>Üyelik Dereceleri ve Tetiklenen Kurallar</h3>
+                        <div id="fuzzy-uyelikler"></div>
+                        <div id="fuzzy-kurallar" style="margin-top: 14px;"></div>
+                    </div>
+                    <div>
+                        <h3>Durulaştırma Grafiği (Centroid)</h3>
+                        <svg id="svg-centroid" class="grafik-tuval" viewBox="0 0 500 230"></svg>
+                        <div id="centroid-ozet" class="kucuk-not" style="margin-top: 6px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADIM 2: MODÜL 4 -->
+            <div class="kart">
+                <div class="bolum-baslik">
+                    <span class="adim-no">2</span>
+                    <h2 style="margin: 0;">Tıbbi Karar ve Gerekçe (Modül 4)</h2>
+                </div>
+                <div id="modul4-nihai" class="karar-ozet-kutu">Sonuç bekleniyor...</div>
+                <div id="modul4-adimlar" class="kural-adim-listesi"></div>
+            </div>
+
+            <!-- ADIM 3: MODÜL 2 -->
+            <div class="kart">
+                <div class="bolum-baslik">
+                    <span class="adim-no">3</span>
+                    <h2 style="margin: 0;">Hastane İçi Rota ve Kıyaslama (Modül 2)</h2>
+                </div>
+                <div class="iki-sutun">
+                    <div>
+                        <svg id="svg-hastane-canli" class="grafik-tuval" viewBox="0 0 560 320"></svg>
+                        <div id="canli-rota-detay" class="kucuk-not" style="margin-top: 8px;"></div>
+                    </div>
+                    <div id="canli-modul2-tablo"></div>
+                </div>
+            </div>
+
+            <!-- ADIM 4: MODÜL 3 -->
+            <div class="kart">
+                <div class="bolum-baslik">
+                    <span class="adim-no">4</span>
+                    <h2 style="margin: 0;">Kaynak Paylaşımı Özeti (Modül 3)</h2>
+                </div>
+                <div id="canli-modul3-ozet"></div>
+            </div>
+        </section>
+
+        <!-- MODÜL 1: AJANLAR & ORTAM -->
+        <section id="sekme-modul1" class="sekme-icerik">
+            <div class="kart">
+                <h2>Ortam Özellikleri</h2>
+                <div id="modul1-ortam-tablo"></div>
+            </div>
+            <div class="kart">
+                <h2>Ajanlar ve PEAS Tabloları</h2>
+                <div id="modul1-peas-kartlar" class="iki-sutun"></div>
+            </div>
+        </section>
+
+        <!-- MODÜL 2: ARAMA & NAVİGASYON -->
+        <section id="sekme-modul2" class="sekme-icerik">
+            <div class="kart">
+                <h2>Rota ve Arama Algoritmaları</h2>
+                <div class="form-uc" style="margin-bottom: 12px;">
+                    <div>
+                        <label for="lab-baslangic">Başlangıç</label>
+                        <select id="lab-baslangic"></select>
+                    </div>
+                    <div>
+                        <label for="lab-hedef">Hedef</label>
+                        <select id="lab-hedef"></select>
+                    </div>
+                    <div>
+                        <label for="lab-algoritma">Adım İzi Gösterilecek Yöntem</label>
+                        <select id="lab-algoritma">
+                            <option value="ASTAR|MNHTN">A* (Manhattan)</option>
+                            <option value="ASTAR|SLD">A* (SLD)</option>
+                            <option value="GREEDY|MNHTN">Greedy (Manhattan)</option>
+                            <option value="GREEDY|SLD">Greedy (SLD)</option>
+                            <option value="UCS|MNHTN">UCS</option>
+                            <option value="BFS|MNHTN">BFS</option>
+                            <option value="DFS|MNHTN">DFS</option>
+                            <option value="IDS|MNHTN">IDS</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" id="btn-lab-karsilastir" class="btn btn-ana">Karşılaştır</button>
+                    <button type="button" id="btn-lab-ozet" class="btn btn-ikincil">Tüm Rotaları Test Et (56 Çift)</button>
+                </div>
+            </div>
+
+            <div class="iki-sutun">
+                <div class="kart">
+                    <h3>Hastane Haritası</h3>
+                    <svg id="svg-hastane-lab" class="grafik-tuval" viewBox="0 0 560 320"></svg>
+                </div>
+                <div class="kart">
+                    <h3>Genişletilen Düğüm ve Maliyet</h3>
+                    <svg id="svg-modul2-bar" class="grafik-tuval" viewBox="0 0 560 320"></svg>
+                </div>
+            </div>
+
+            <div class="kart">
+                <h3>Algoritma Karşılaştırması</h3>
+                <div id="lab-karsilastirma-tablo"></div>
+            </div>
+
+            <div class="iki-sutun">
+                <div class="kart">
+                    <h3>Sezgisel Değerler h(n)</h3>
+                    <p class="kucuk-not" style="margin-top: 0;">Manhattan = |x₁ - x₂| + |y₁ - y₂| &nbsp;|&nbsp; SLD = √((x₁ - x₂)² + (y₁ - y₂)²)</p>
+                    <div id="lab-sezgisel-tablo"></div>
+                </div>
+                <div class="kart">
+                    <h3>Adım İzi</h3>
+                    <div id="lab-adim-izi"></div>
+                </div>
+            </div>
+
+            <div class="kart" id="lab-genel-ozet-kart" style="display: none;">
+                <h3>Tüm Rotalar Özeti (56 Çift)</h3>
+                <div id="lab-genel-ozet-tablo"></div>
+            </div>
+        </section>
+
+        <!-- MODÜL 3: KAYNAK -->
+        <section id="sekme-modul3" class="sekme-icerik">
+            <div class="iki-sutun">
+                <div class="kart">
+                    <h2>Kaynak Slot Değerleri</h2>
+                    <p class="kucuk-not">Skor = MAX(Acil) - MIN(Planlı) &nbsp;|&nbsp; α ≥ β olduğunda dal budanır</p>
+                    <div id="modul3-slot-tablo"></div>
+                </div>
+                <div class="kart">
+                    <h2>Ziyaret Edilen Düğüm Sayısı</h2>
+                    <svg id="svg-modul3-bar" class="grafik-tuval" viewBox="0 0 560 280"></svg>
+                </div>
+            </div>
+
+            <div class="kart">
+                <h2>Minimax ve Alfa-Beta Karşılaştırması (Derinlik 1–4)</h2>
+                <div id="modul3-analiz-tablo"></div>
+            </div>
+        </section>
+
+        <!-- MODÜL 4: KURALLAR -->
+        <section id="sekme-modul4" class="sekme-icerik">
+            <div class="kart">
+                <h2>Tanımlı Tıbbi Kurallar (K01–K15)</h2>
+                <div id="modul4-canli-ozet" class="karar-ozet-kutu">Canlı Demo çalıştırıldığında sağlanan önermeler ve tetiklenen kurallar burada vurgulanır.</div>
+                <div id="modul4-kurallar-tablo"></div>
+            </div>
+        </section>
+
+        <!-- MODÜL 5: BULANIK TRİYAJ -->
+        <section id="sekme-modul5" class="sekme-icerik">
+            <div class="kart">
+                <div class="ust-bar">
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Üyelik Fonksiyonu Aralıkları</h2>
+                        <div class="kucuk-not">Değerleri değiştirerek her kümenin anlık üyelik derecesini (μ) görebilirsiniz.</div>
+                    </div>
+                    <div class="satir-kontrol">
+                        <div>
+                            <label for="m5-ates">Ateş (°C)</label>
+                            <input type="number" id="m5-ates" step="0.1" min="25" max="45" value="38.6">
+                        </div>
+                        <div>
+                            <label for="m5-nabiz">Nabız</label>
+                            <input type="number" id="m5-nabiz" min="20" max="250" value="118">
+                        </div>
+                        <div>
+                            <label for="m5-agri">Ağrı (0–10)</label>
+                            <input type="number" id="m5-agri" step="0.1" min="0" max="10" value="8">
+                        </div>
+                        <button type="button" id="btn-m5-hesapla" class="btn btn-ana" style="align-self: end;">Hesapla</button>
+                    </div>
+                </div>
+                <div id="modul5-sonuc-ozet" class="karar-ozet-kutu"></div>
+                <div id="modul5-kumeler-tablo"></div>
+            </div>
+            <div class="kart">
+                <h2>Mamdani Kural Matrisi (36 Kural)</h2>
+                <div id="modul5-cikis-ozet" class="kucuk-not" style="margin-bottom: 10px;"></div>
+                <div id="modul5-kurallar-tablo"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js?v=7"></script>
+</body>
+</html>
