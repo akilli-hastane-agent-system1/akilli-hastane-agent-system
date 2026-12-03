@@ -45,7 +45,7 @@ def a_yildiz(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
 
 
         if mevcut_dugum == hedef:
-            kalan_open = open_dugumleri(open_kuyruk, closed_list)
+            kalan_open = open_dugumleri(open_kuyruk, closed_list + [hedef])
             sonuc = ajan._sonuc_paketle(algoritma_adi, yol, g_mevcut, baslangic_zamani, kalan_open, closed_list)
             sonuc["adim_izi"] = adim_izi
             # adim izi degiskeninde bekletiyoruz
