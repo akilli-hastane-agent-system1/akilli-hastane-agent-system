@@ -1,7 +1,8 @@
-# burada greedy best first search algoritmasini kullanacagiz
-# fn = hn
-# a*'dan farki g'yi hesaba katmamasi sadece hedefe yakinliga bakar
-# hizli ama optimal degil
+# greedy alg = fn = hn
+# hedefe en yakin dugume gider
+# min. maliyetli yol garanti edilmez
+# acil giristen ameliyathaneye manhattan ile 48 , opt. ucs ve a star ile 28 idi
+# az dugum fakat opt. garanti degil
 
 
 import time
@@ -24,6 +25,7 @@ def greedy(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
 
 
     open_kuyruk = OncelikliKuyruk()
+    # openda ne var hizli kontrol
     open_kumesi = {baslangic}
 
     closed_list = []
@@ -39,6 +41,7 @@ def greedy(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
         # en kucuk h degerli yani en yakin cikar
 
         mevcut_dugum, yol, g_mevcut = veri
+        # cikan dugumu kumeden siliyoruz
         open_kumesi.discard(mevcut_dugum)
 
         if mevcut_dugum == hedef:
@@ -51,10 +54,12 @@ def greedy(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
 
         for komsu, kenar_maliyeti in ajan.graf[mevcut_dugum].items():
 
+            # her dugum open a bir kez girer
             if komsu in closed_list or komsu in open_kumesi:
                 continue
             # greedy daha ucuz yol aramaz, her dugumu bir kere ekler
 
+            # a star dan fark: kuyruga sadece h ile giriyor, g siralamaya katilmiyor
             h_komsu = ajan.h_sezgisel(komsu, hedef, sezgisel_adi)
             open_kuyruk.ekle(h_komsu, (komsu, yol + [komsu], g_mevcut + kenar_maliyeti))
             open_kumesi.add(komsu)
@@ -118,7 +123,10 @@ if __name__ == "__main__":
 
         sonuc = ajan.karar_uret(istek)
 
-        rota_metni = " -> ".join(sonuc["rota"]) if sonuc["rota"] else "Rota Yok"
+        if sonuc["rota"]:
+            rota_metni = " -> ".join(sonuc["rota"])
+        else:
+            rota_metni = "Rota Yok"
 
         print(f"{sonuc['algoritma']:<14} | {sonuc['toplam_maliyet']:<8} | "
               f"{sonuc['genisletilen_dugum_sayisi']:<13} | {sonuc['islem_suresi_ms']:<10} | {rota_metni}")

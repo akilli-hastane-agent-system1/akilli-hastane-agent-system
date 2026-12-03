@@ -1,6 +1,7 @@
-# burada a* algoritmasini kullanacagiz
-# fn = hn + gn
-# ucs'ye hn eklenmis hali
+# a star alg = fn = hn + gn
+# her adimda min f dugumu aciliyor
+# sezgisel kabul edilebilir ve tutarli ise en dusuk maliyetliyi garanti eder
+# acil giristen ameliyathaneye maliyet 28 ve 4 dugum ile gidilir , ucsde ise 6 dugumdu
 
 import time
 
@@ -45,6 +46,7 @@ def a_yildiz(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
 
 
         if mevcut_dugum == hedef:
+            # hedef open listesinde gorunmesin
             kalan_open = open_dugumleri(open_kuyruk, closed_list + [hedef])
             sonuc = ajan._sonuc_paketle(algoritma_adi, yol, g_mevcut, baslangic_zamani, kalan_open, closed_list)
             sonuc["adim_izi"] = adim_izi
@@ -73,13 +75,16 @@ def a_yildiz(ajan, baslangic, hedef, sezgisel_adi="MNHTN"):
                 f_komsu = yeni_g + ajan.h_sezgisel(komsu, hedef, sezgisel_adi) # f = g + h
                 open_kuyruk.ekle(f_komsu, (komsu, yol + [komsu], yeni_g))
 
+        # bu adimin g h f open closed kaydi
         adim_izi.append({
             "adim": len(closed_list),
             "genisletilen": mevcut_dugum,
             "g": g_mevcut,
+            # f = g + h oldugu icin h = f - g
             "h": round(f_degeri - g_mevcut, 2),
             "f": round(f_degeri, 2),
             "open": open_dugumleri(open_kuyruk, closed_list),
+            # kopyasini aliyoruz yoksa eski adimlar da sonradan degisir
             "closed": list(closed_list)
         })
 
@@ -129,7 +134,10 @@ if __name__ == "__main__":
 
         sonuc = ajan.karar_uret(istek)
 
-        rota_metni = " -> ".join(sonuc["rota"]) if sonuc["rota"] else "Rota Yok"
+        if sonuc["rota"]:
+            rota_metni = " -> ".join(sonuc["rota"])
+        else:
+            rota_metni = "Rota Yok"
 
         print(f"{sonuc['algoritma']:<12} | {sonuc['toplam_maliyet']:<8} | "
               f"{sonuc['genisletilen_dugum_sayisi']:<13} | {sonuc['islem_suresi_ms']:<10} | {rota_metni}")
@@ -154,6 +162,7 @@ if __name__ == "__main__":
     hatali = 0
     toplam = 0
 
+    # 8x8 = 64 cift, iki sezgisel ile 128 test, hepsi ucs ile ayni olmali
     for bas in hastane.hastane_grafi:
         for hed in hastane.hastane_grafi:
 

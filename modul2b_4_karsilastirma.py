@@ -1,6 +1,10 @@
-# modul 2 arama algoritmalari karsilastirma raporu
-# bilgisiz : bfs, dfs, ids, ucs 
-# bilgili : greedy, a*
+# bilgisiz alg. = bfs dfs ids ucs
+# bilgili alg. = greedy ve a* -> manhattan ve sld
+# dogruluk icin ucs baz alindi cunku her zaman min. yolu garanti eder
+# her alg. calisma suresi ms boyutunda oldugundan yanlis sonuc cikmamasi icin 50 tekrar yapilip ort. alindi
+# 8 dugum var kendisi haric 8x7  56 baslangic-hedef cifti denendi
+# sonuc olarak her ciftte ucs ve a* opt. cikti fakat a* daha az dugum acti
+# min dugumu ise greedy acti ama opt. garantisi sunmadi
 
 from modul1_ajan_peas import AkilliHastaneOrtami
 
@@ -43,7 +47,11 @@ def baslik(metin):
 def kisa_rota(rota):
     if not rota:
         return "Rota Yok"
-    return " > ".join(dugum.split("_")[0] for dugum in rota)
+    isimler = []
+    for dugum in rota:
+        parcalar = dugum.split("_")
+        isimler.append(parcalar[0])
+    return " > ".join(isimler)
     # acil giris ' i acil olarak aliyoruz tablo duzeni icin
 
 
@@ -53,6 +61,7 @@ def calistir(ajan, baslangic, hedef, ayar):
     istek.update(ayar)
 
     toplam_sure = 0
+    # 50 kez calistirip sureyi topluyoruz
     for _ in range(TEKRAR):
         sonuc = ajan.karar_uret(istek)
         toplam_sure += sonuc["islem_suresi_ms"]
@@ -71,7 +80,11 @@ def graf_bilgisi(hastane):
     baslik("[1] DURUM UZAYI G=(V,E)")
 
     dugum_sayisi = len(hastane.hastane_grafi)
-    kenar_sayisi = sum(len(komsular) for komsular in hastane.hastane_grafi.values()) // 2
+    # her dugumun komsu sayisini topluyoruz
+    komsu_toplami = 0
+    for komsular in hastane.hastane_grafi.values():
+        komsu_toplami += len(komsular)
+    kenar_sayisi = komsu_toplami // 2
     # graf yonsuz
     # dolayisiyla her kenar iki kere yazildigi icin 2 ye boluyoruz
 
@@ -91,6 +104,7 @@ def sezgisel_tablosu(ajan, hastane, hedef):
         h_m = ajan.h_sezgisel(dugum, hedef, "MNHTN")
         h_s = round(ajan.h_sezgisel(dugum, hedef, "SLD"), 2)
         h_gercek = optimal_maliyet(ajan, dugum, hedef)
+        # tahmin gercegi asarsa kabul edilebilir degil
         if h_m > h_gercek or h_s > h_gercek:
             kabul_edilebilir = False
         print(f" {dugum:<20} | {h_m:>9} | {h_s:>7} | {h_gercek:>11}")
@@ -111,7 +125,10 @@ def senaryo_tablosu(ajan, numara, baslangic, hedef):
 
     for ayar in algoritma_listesi:
         sonuc = calistir(ajan, baslangic, hedef, ayar)
-        optimal_mi = "EVET" if sonuc["toplam_maliyet"] == optimal else "HAYIR"
+        if sonuc["toplam_maliyet"] == optimal:
+            optimal_mi = "EVET"
+        else:
+            optimal_mi = "HAYIR"
 
         print(f" {sonuc['algoritma']:<14} | {sonuc['toplam_maliyet']:>7} | "
               f"{sonuc['genisletilen_dugum_sayisi']:>6} | {sonuc['ortalama_sure_ms']:>8} | "
@@ -198,6 +215,7 @@ def sonuclar(ozet, n, numara):
 
     for s in ozet:
         if s["algoritma"].startswith("A*"):
+            # a* ucs ye gore yuzde kac az dugum acti
             tasarruf = round(100 * (ucs["genisletilen"] - s["genisletilen"]) / ucs["genisletilen"])
             print(f" {s['algoritma']:<28}: UCS'ye gore %{tasarruf} daha az dugum, ayni optimal maliyet")
 
@@ -225,6 +243,7 @@ if __name__ == "__main__":
         senaryo_tablosu(ajan, numara, baslangic, hedef)
         numara += 1
 
+    # ozet tabloyu bas, sonuclari yorumlamak icin sakla
     ozet, n = genel_ozet(ajan, hastane, numara)
     sonuclar(ozet, n, numara + 1)
     print()
