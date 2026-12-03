@@ -1,5 +1,8 @@
-# modul 2 bilgili arama (rol 4) ortak altyapi ve sezgisel fonksiyonlar
-# A* ve Greedy algoritmalari buradaki BilgiliAramaAjani uzerinden calisir
+# modul 2 bilgili arama ortak dosyasi
+# burada sadece arayuz var
+# manhattan ve sld burada
+# a star ve greedy buraya implemente oluyor eger implemente yoksa bilgisiz arama algoritmalarina gidiyor
+# hasta karti hesaplanan rota implemente ile buraya geliyor
 
 
 import math 
@@ -19,6 +22,7 @@ def manhattan(koordinatlar, dugum, hedef):
     x2,y2 = koordinatlar[hedef]
 
     return abs(x1-x2)+abs(y1-y2)
+    # koridorlarin maliyeti bu mesafeden kucuk degil, o yuzden tahmin gercegi asmiyor
     # mutlak deger
 
 # burada kus ucusu yani oklid bulunur
@@ -51,9 +55,9 @@ def open_dugumleri(open_kuyruk, closed_list):
 
     dugumler = []
 
-    for eleman in open_kuyruk.elemanlar:
+    for oncelik, sira, veri in open_kuyruk.elemanlar:
 
-        dugum = eleman[2][0]
+        dugum = veri[0]
         # dugum,yol,g ve dugum adı
 
         if dugum not in closed_list and dugum not in dugumler:
@@ -85,8 +89,10 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
         )
         self.koordinatlar = hastane_ortami.dugum_koordinatlari # koordinatlar , x y
 
+    # bilgili aramayi bilgisizden ayiran kisim, hedefe tahmin burada
     def h_sezgisel(self, dugum, hedef, sezgisel_adi="MNHTN"):
         ad = sezgisel_adi.upper()
+        # yanlis sezgisel adi gelirse uyari veriyoruz
         if ad not in sezgiseller:
             raise ValueError(f"Desteklenmeyen sezgisel: {sezgisel_adi}")
         return sezgiseller[ad](self.koordinatlar, dugum, hedef)
@@ -115,7 +121,13 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
     
     def hasta_icin_rota_hesapla(self, hasta, hedef_birim=None, algoritma="ASTAR", sezgisel_adi="MNHTN"):
 
-        hedef = hedef_birim if hedef_birim is not None else hasta.on_tani_ve_hedef_birim
+        # hedef elle verilmediyse modul 4 ten aliyoruz
+        if hedef_birim is not None:
+            hedef = hedef_birim
+        else:
+            hedef = hasta.on_tani_ve_hedef_birim
+
+        # modul 4 sozluk gonderirse icinden hedefi cekiyoruz
         if isinstance(hedef, dict):
             hedef = hedef.get("hedef_birim")
 
@@ -131,10 +143,13 @@ class BilgiliAramaAjani(BilgisizAramaAjani):
             "sezgisel": sezgisel_adi
         }
 
+        # ajan dongusu: algila
         self.algila(istek)
+        # dusun
         sonuc = self.karar_uret(istek)
         hasta.hesaplanan_rota = sonuc["rota"]
 
+        # eyleme gec
         if sonuc["rota"] is None:
             self.eyleme_gec(f"{hasta.hasta_id}: rota bulunamadi ({hasta.baslangic_konumu} -> {hedef})")
         else:
