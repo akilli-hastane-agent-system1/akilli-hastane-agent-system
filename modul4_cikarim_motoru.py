@@ -166,11 +166,34 @@ def aciklama_uret(cikarim_sonucu, gosterilecek_idler):
     return satirlar
 
 
-# 6. ANA FONKSIYON: CIKARIM VE NIHAI KARAR
+
+# 6. NIHAI KARAR YOKSA BULGU OZETI
+
+RISK_YOK = "Kural tabaninda risk bulgusu tespit edilmedi"
+
+# Dogru olan onermeleri ve tetiklenen ara kurallari tek cumlede toplar.
+# Hicbiri yoksa gercekten "risk bulgusu yok" denir.
+def bulgu_ozeti(onermeler, tetiklenenler):
+
+    bulgular = [ad for ad, deger in onermeler.items() if deger is True]
+    ara = [f"{k['kural_id']} ({k['sonuc']})" for k in tetiklenenler]
+
+    if not bulgular and not ara:
+        return RISK_YOK
+
+    ozet = "Nihai karar kurali tetiklenmedi"
+    if bulgular:
+        ozet += "; tespit edilen bulgular: " + ", ".join(bulgular)
+    if ara:
+        ozet += "; ara cikarim: " + ", ".join(ara)
+    return ozet
+
+# 7. ANA FONKSIYON: CIKARIM VE NIHAI KARAR
 
 def cikarim_yap(hasta):
 
-    sonuc = ileri_zincirleme(bilgi_tabani_olustur(hasta))
+    bilgi_tabani = bilgi_tabani_olustur(hasta)
+    sonuc = ileri_zincirleme(bilgi_tabani)
     tetiklenenler = sonuc["tetiklenen_kurallar"]
 
     # Sadece nihai kurallar arasindan en oncelikli olan
@@ -178,16 +201,21 @@ def cikarim_yap(hasta):
 
     # Hicbir nihai kural yoksa standart muayene
     if nihai is None:
-        karar = {"kural_id": None,
-                 "on_tani": "Kural tabaninda risk bulgusu tespit edilmedi",
+        on_tani = bulgu_ozeti(bilgi_tabani["onermeler"], tetiklenenler)
+        karar = {"kural_id": None, "on_tani": on_tani,
                  "hedef_birim": "Muayene_Kat_1", "oncelik": 0}
-        aciklama = []
+        # Ara kurallar tetiklendiyse onlarin gerekcesini de yaz
+        aciklama = aciklama_uret(sonuc, {k["kural_id"] for k in tetiklenenler})
     else:
         karar = {"kural_id": nihai["kural_id"], "on_tani": nihai["sonuc"],
                  "hedef_birim": nihai["hedef_birim"], "oncelik": nihai["oncelik"]}
         aciklama = aciklama_uret(sonuc, destek_zinciri(nihai, tetiklenenler))
 
     aciklama.append(f"NIHAI KARAR: {karar['on_tani']} -> {karar['hedef_birim']}")
+
+    if nihai is None and karar["on_tani"] != RISK_YOK:
+        aciklama.append("   Sebep: bulgular hicbir nihai kuralin tum kosullarini "
+                        "birlikte saglamiyor -> standart muayene")
 
     if nihai is not None:
         nihai_adaylar = [k for k in tetiklenenler if k["sonuc_tipi"] == "nihai"]
