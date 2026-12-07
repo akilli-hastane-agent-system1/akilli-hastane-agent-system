@@ -15,6 +15,7 @@ import modul2b_2_a_yildiz  # noqa: F401 - A* algoritmasını otomatik kaydeder
 import modul2b_3_greedy  # noqa: F401 - Greedy algoritmasını otomatik kaydeder
 from modul3_minimax_algoritmasi import OyunDurumu, SAAT_DEGERLERİ, minimax
 from modul3_alfa_beta import alfa_beta
+from modul3_hasta_slot_degerleri import SLOT_BILGISI, hastaya_gore_slot_degerleri
 from modul4_bilgi_tabani import KURALLAR, bilgi_tabani_olustur
 from modul4_cikarim_motoru import KAYNAK, cikarim_yap, secim_gerekcesi
 from modul4_geri_zincirleme import geri_zincirleme_ile_karar, hedef_sorgula, sorgulanabilir_hedefler
@@ -318,9 +319,15 @@ class SistemEntegrasyonu:
             "agri_seviyesi": agri_seviyesi,
         })
 
-    def kaynak_paylasimi_calistir(self, derinlik=2):
-        """Modül 3: Belirli derinlikte Minimax ve Alfa-Beta algoritmalarını kıyaslar."""
-        baslangic = OyunDurumu(tuple(SAAT_DEGERLERİ))
+    # DEGISIKLIK: 'aciliyet_skoru' parametresi eklendi; eskiden her hasta için sabit SAAT_DEGERLERİ kullanılıyordu
+    def kaynak_paylasimi_calistir(self, derinlik=2, aciliyet_skoru=None):
+        """
+        Modül 3: Belirli derinlikte Minimax ve Alfa-Beta algoritmalarını kıyaslar.
+        aciliyet_skoru verilirse (Modül 5) acil servisin slot değerleri hastaya göre hesaplanır;
+        verilmezse sabit SAAT_DEGERLERİ kullanılır (Modül 3 sekmesindeki genel analiz).
+        """
+        degerler = hastaya_gore_slot_degerleri(aciliyet_skoru)
+        baslangic = OyunDurumu(tuple(degerler), degerler=degerler)  # DEGISIKLIK: eskiden OyunDurumu(tuple(SAAT_DEGERLERİ))
         mm_hamle, mm_puan, mm_dugum = minimax(baslangic, derinlik)
         ab_hamle, ab_puan, ab_dugum = alfa_beta(baslangic, derinlik)
 
@@ -329,15 +336,17 @@ class SistemEntegrasyonu:
 
         return {
             "derinlik": derinlik,
-            "slotlar": SAAT_DEGERLERİ,
+            "aciliyet_skoru": aciliyet_skoru,
+            "slotlar": degerler,  # DEGISIKLIK: eskiden "slotlar": SAAT_DEGERLERİ
+            "slot_zamanlari": {slot: bilgi["zaman"] for slot, bilgi in SLOT_BILGISI.items()},
             "minimax": {
                 "secilen_slot": mm_hamle,
-                "puan": mm_puan,
+                "puan": round(mm_puan, 2),  # DEGISIKLIK: ondalıklı değerler için yuvarlandı
                 "ziyaret_edilen_dugum": mm_dugum,
             },
             "alfa_beta": {
                 "secilen_slot": ab_hamle,
-                "puan": ab_puan,
+                "puan": round(ab_puan, 2),  # DEGISIKLIK: ondalıklı değerler için yuvarlandı
                 "ziyaret_edilen_dugum": ab_dugum,
             },
             "budanan_dugum": budanan,
@@ -450,7 +459,11 @@ class SistemEntegrasyonu:
         )
 
         # Modül 3: Kaynak Tahsisi (Minimax & Alfa-Beta)
-        modul3_sonuc = self.kaynak_paylasimi_calistir(derinlik=kaynak_derinligi)
+        # DEGISIKLIK: Modül 5 aciliyet skoru Modül 3'e aktarılıyor (eskiden sadece derinlik veriliyordu)
+        modul3_sonuc = self.kaynak_paylasimi_calistir(
+            derinlik=kaynak_derinligi,
+            aciliyet_skoru=hasta.fuzzy_aciliyet_skoru,
+        )
         hasta.kaynak_onayi = {
             "secilen_slot": modul3_sonuc["alfa_beta"]["secilen_slot"],
             "puan": modul3_sonuc["alfa_beta"]["puan"],

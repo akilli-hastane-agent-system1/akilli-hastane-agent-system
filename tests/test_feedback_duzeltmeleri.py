@@ -17,6 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from entegrasyon import HAZIR_SENARYOLAR, SistemEntegrasyonu
 from modul1_ajan_peas import HastaVakasi
+from modul3_alfa_beta import alfa_beta
+from modul3_hasta_slot_degerleri import hastaya_gore_slot_degerleri
+from modul3_minimax_algoritmasi import OyunDurumu, SAAT_DEGERLERİ, minimax
 from modul4_bilgi_tabani import KURALLAR
 from modul4_cikarim_motoru import cikarim_yap
 from modul4_geri_zincirleme import hedef_sorgula
@@ -103,6 +106,51 @@ class TestModul4KuralTabaniKapsami(unittest.TestCase):
         self.assertIs(sonuc["sonuc"], True)
         denenen = [d["kural_id"] for d in sonuc["ispat_agaci"]["denemeler"]]
         self.assertEqual(denenen, ["K17", "K18"])
+
+
+class TestModul3HastayaGoreKaynak(unittest.TestCase):
+
+    def test_aciliyete_gore_farkli_slot(self):
+        beklenen = {15: "D", 45: "C", 65: "B", 90: "A"}
+        for skor, slot in beklenen.items():
+            with self.subTest(skor=skor):
+                degerler = hastaya_gore_slot_degerleri(skor)
+                hamle, _, _ = alfa_beta(OyunDurumu(tuple(degerler), degerler=degerler), 2)
+                self.assertEqual(hamle, slot)
+
+    def test_minimax_alfa_beta_esitligi_hasta_degerleriyle(self):
+        for skor in [0, 15, 45, 65, 90, 100]:
+            degerler = hastaya_gore_slot_degerleri(skor)
+            for derinlik in [1, 2, 3, 4]:
+                with self.subTest(skor=skor, derinlik=derinlik):
+                    durum = OyunDurumu(tuple(degerler), degerler=degerler)
+                    mm = minimax(durum, derinlik)
+                    ab = alfa_beta(durum, derinlik)
+                    self.assertEqual(mm[0], ab[0])
+                    self.assertEqual(mm[1], ab[1])
+                    self.assertLessEqual(ab[2], mm[2])
+
+    def test_canli_demoda_hastaya_gore_sonuc_degisir(self):
+        sistem = SistemEntegrasyonu()
+        sonuclar = set()
+        for senaryo in HAZIR_SENARYOLAR:
+            m3 = senaryo_calistir(sistem, senaryo)["modul3_kaynak"]
+            sonuclar.add((m3["alfa_beta"]["secilen_slot"], m3["alfa_beta"]["puan"],
+                          m3["budanan_dugum"]))
+        self.assertGreater(len({s[0] for s in sonuclar}), 1)   # farkli slot
+        self.assertGreater(len({s[2] for s in sonuclar}), 1)   # farkli budama
+
+    def test_genel_analiz_eski_sabit_degerleri_korur(self):
+        # Modul 3 sekmesindeki genel analiz (hasta yok) degismemeli
+        self.assertEqual(hastaya_gore_slot_degerleri(None), SAAT_DEGERLERİ)
+        sonuc = SistemEntegrasyonu().kaynak_paylasimi_calistir(2)
+        self.assertEqual(sonuc["alfa_beta"]["secilen_slot"], "A")
+        self.assertEqual(sonuc["alfa_beta"]["puan"], 3)
+        self.assertEqual(sonuc["budanan_dugum"], 6)
+
+    def test_gecersiz_aciliyet_skoru(self):
+        with self.assertRaises(ValueError):
+            hastaya_gore_slot_degerleri(150)
 
 
 class TestModul4Modul5Tutarliligi(unittest.TestCase):

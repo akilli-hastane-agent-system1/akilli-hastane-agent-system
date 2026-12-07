@@ -737,7 +737,19 @@ async function hastaAnaliziCalistir() {
     document.getElementById("canli-modul2-tablo").innerHTML = modul2TabloOlustur(veri.modul2_karsilastirma, m2.algoritma);
 
     // Modül 3
+    // DEGISIKLIK: hastaya özel slot tablosu eklendi (slot değerleri Modül 5 aciliyet skoruna göre hesaplanır)
+    const slotSatirlari = Object.entries(m3.slotlar).map(([slot, [mx, mn]]) => {
+        const secili = slot === m3.alfa_beta.secilen_slot ? ' class="satir-vurgulu"' : "";
+        const zaman = m3.slot_zamanlari ? m3.slot_zamanlari[slot] : "";
+        return `<tr${secili}><td><strong>${slot}</strong></td><td>${zaman}</td><td>${mx}</td><td>${mn}</td></tr>`;
+    }).join("");
     document.getElementById("canli-modul3-ozet").innerHTML = `
+        <p class="kucuk-not" style="margin-top: 0;">Aciliyet skoru <strong>${m3.aciliyet_skoru ?? "-"}</strong> →
+        Acil (MAX) değeri = (skor / 100) × zaman ağırlığı − kaynak maliyeti &nbsp;|&nbsp; Planlı (MIN) değerleri sabit</p>
+        <table style="margin-bottom: 10px;">
+            <thead><tr><th>Slot</th><th>Zaman</th><th>Acil Servis (MAX)</th><th>Planlı Operasyon (MIN)</th></tr></thead>
+            <tbody>${slotSatirlari}</tbody>
+        </table>
         <table>
             <thead><tr><th>Derinlik</th><th>Seçilen Slot</th><th>Puan</th><th>Minimax Düğüm</th><th>Alfa-Beta Düğüm</th><th>Budanan</th><th>Tasarruf</th></tr></thead>
             <tbody><tr>
