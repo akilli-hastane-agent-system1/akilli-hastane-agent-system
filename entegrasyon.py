@@ -17,6 +17,7 @@ from modul3_minimax_algoritmasi import OyunDurumu, SAAT_DEGERLERİ, minimax
 from modul3_alfa_beta import alfa_beta
 from modul4_bilgi_tabani import KURALLAR, bilgi_tabani_olustur
 from modul4_cikarim_motoru import KAYNAK, cikarim_yap, secim_gerekcesi
+from modul4_geri_zincirleme import geri_zincirleme_ile_karar, hedef_sorgula, sorgulanabilir_hedefler
 from modul5_1_uyelik_fonksiyonlari import CIKIS_KUMELERI, GIRIS_KUMELERI
 from modul5_2_kural_tabani_mamdani import BULANIK_KURALLAR
 from modul5_4_bulanik_triyaj_ajani import BulanikTriyajAjani
@@ -148,6 +149,7 @@ class SistemEntegrasyonu:
                 "cikis": CIKIS_KUMELERI,
             },
             "kural_tabani": KURALLAR,
+            "geri_zincirleme_hedefleri": sorgulanabilir_hedefler(),
             "bulanik_kurallar": BULANIK_KURALLAR,
             "moduller": {
                 "modul1": "aktif",
@@ -484,6 +486,52 @@ class SistemEntegrasyonu:
             "modul2_karsilastirma": modul2_karsilastirma["karsilastirma"],
             "modul3_kaynak": modul3_sonuc,
         }
+
+    def geri_zincirleme_sorgula(
+        self,
+        hedef,
+        hasta_id,
+        ad_soyad,
+        yas,
+        ates,
+        nabiz,
+        agri_seviyesi,
+        semptomlar,
+        sistolik_tansiyon=None,
+        diyastolik_tansiyon=None,
+        tahlil_sonuclari=None,
+    ):
+        """
+        Modül 4 (Ek): Hedef odaklı geriye zincirleme.
+        "Bu hasta için <hedef> doğru mu?" sorusunu ispat ağacıyla yanıtlar,
+        ileri zincirleme ile kural kontrol sayısını karşılaştırır ve
+        tüm nihai hedefler sorgulandığında aynı karara varıldığını gösterir.
+        """
+        hasta = HastaVakasi(
+            hasta_id=hasta_id,
+            ad_soyad=ad_soyad,
+            yas=yas,
+            ates=ates,
+            nabiz=nabiz,
+            agri_seviyesi=agri_seviyesi,
+            semptomlar=semptomlar,
+            baslangic_konumu="Acil_Giris",
+        )
+        hasta.sistolik_tansiyon = sistolik_tansiyon
+        hasta.diyastolik_tansiyon = diyastolik_tansiyon
+        hasta.tahlil_sonuclari = tahlil_sonuclari
+
+        sorgu = hedef_sorgula(hasta, hedef)
+        geri_karar = geri_zincirleme_ile_karar(hasta)
+        ileri_karar = cikarim_yap(hasta)["karar"]
+
+        sorgu["tum_nihai_hedefler"] = geri_karar
+        sorgu["ileri_zincirleme_karari"] = ileri_karar
+        sorgu["kararlar_tutarli"] = (
+            geri_karar["karar"]["kural_id"] == ileri_karar["kural_id"]
+            and geri_karar["karar"]["hedef_birim"] == ileri_karar["hedef_birim"]
+        )
+        return sorgu
 
 
 if __name__ == "__main__":
