@@ -53,7 +53,11 @@ def onermeleri_olustur(olgular):
         "ileri_yas": yas >= 65 if yas is not None else None,
         "siddetli_agri": agri >= 7 if agri is not None else None,
         "dusuk_tansiyon": sistolik < 90 if sistolik is not None else None,
-        "yuksek_tansiyon": sistolik >= 140 if sistolik is not None else None
+        "yuksek_tansiyon": sistolik >= 140 if sistolik is not None else None,  # DEGISIKLIK: yeni onermeler icin sona virgul eklendi
+
+        # Tek basina hayati risk tasiyan vital bulgular
+        "kritik_nabiz": (nabiz < 50 or nabiz > 130) if nabiz is not None else None,
+        "cok_yuksek_tansiyon": sistolik >= 180 if sistolik is not None else None
     }
 
     return onermeler
@@ -397,6 +401,147 @@ KURALLAR.extend([
         "hedef_birim": None,
         "oncelik": 75,
         "aciklama": "WBC ve CRP degerleri belirlenen esiklerin uzerindedir."
+    }
+])
+
+
+# Yogun bakim, ameliyathane, norolojik bulgular ve kritik vitaller
+# icin ek kurallar (K16-K25)
+#
+# Oncelik olcegi: 110 yogun bakim gerektiren hayati durumlar,
+# 105 acil cerrahi, 85-95 acil triyaj.
+
+KURALLAR.extend([
+    {
+        "kural_id": "K16",
+        "kural_adi": "Sok suphesi",
+        "kosullar": ["dusuk_tansiyon"],
+        "semptomlar": ["bilinc_bulanikligi"],
+        "sonuc": "Sok suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sok_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Dusuk tansiyon ile birlikte bilinc bulanikligi mevcuttur."
+    },
+    {
+        "kural_id": "K17",
+        "kural_adi": "Sepsis suphesi (laboratuvar)",
+        "kosullar": ["laboratuvar_enflamasyon_bulgusu", "dolanim_risk_bulgusu"],
+        "semptomlar": [],
+        "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sepsis_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 2,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Laboratuvar enflamasyon bulgusu ve dolanim risk bulgusu birliktedir."
+    },
+    {
+        # K17 ile ayni sonucu uretir: iki kural VEYA (OR) gibi calisir
+        "kural_id": "K18",
+        "kural_adi": "Sepsis suphesi (solunum enfeksiyonu)",
+        "kosullar": ["solunum_enfeksiyonu_suphesi", "dolanim_risk_bulgusu"],
+        "semptomlar": [],
+        "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sepsis_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 3,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Solunum enfeksiyonu suphesi ve dolanim risk bulgusu birliktedir."
+    },
+    {
+        "kural_id": "K19",
+        "kural_adi": "Kardiyojenik sok suphesi",
+        "kosullar": ["kardiyak_risk_suphesi", "dusuk_tansiyon"],
+        "semptomlar": [],
+        "sonuc": "Kardiyojenik sok suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "kardiyojenik_sok_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 3,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Kardiyak risk suphesi ile birlikte dusuk tansiyon mevcuttur."
+    },
+    {
+        "kural_id": "K20",
+        "kural_adi": "Akut karin (cerrahi) suphesi",
+        "kosullar": ["acil_karin_agrisi_degerlendirmesi", "yuksek_ates", "yuksek_wbc"],
+        "semptomlar": [],
+        "sonuc": "Akut karin suphesi - acil cerrahi degerlendirme",
+        "sonuc_olgusu": "akut_karin_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 2,
+        "hedef_birim": "Ameliyathane_Kat2",
+        "oncelik": 105,
+        "aciklama": "Siddetli karin agrisina yuksek ates ve yuksek WBC eslik etmektedir."
+    },
+    {
+        "kural_id": "K21",
+        "kural_adi": "Menenjit suphesi",
+        "kosullar": ["yuksek_ates"],
+        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
+        "sonuc": "Menenjit suphesi - acil norolojik degerlendirme",
+        "sonuc_olgusu": "menenjit_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Yuksek ates, bas agrisi ve bilinc bulanikligi birliktedir."
+    },
+    {
+        "kural_id": "K22",
+        "kural_adi": "Hipertansif acil durum",
+        "kosullar": ["cok_yuksek_tansiyon"],
+        "semptomlar": ["bas_agrisi"],
+        "sonuc": "Hipertansif acil durum suphesi",
+        "sonuc_olgusu": "hipertansif_acil_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 95,
+        "aciklama": "Sistolik tansiyon 180 ve uzerindedir ve bas agrisi eslik etmektedir."
+    },
+    {
+        "kural_id": "K23",
+        "kural_adi": "Bilinc degisikligi",
+        "kosullar": [],
+        "semptomlar": ["bilinc_bulanikligi"],
+        "sonuc": "Bilinc degisikligi - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "bilinc_degisikligi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 90,
+        "aciklama": "Bilinc bulanikligi tek basina acil degerlendirme gerektirir."
+    },
+    {
+        "kural_id": "K24",
+        "kural_adi": "Kritik nabiz",
+        "kosullar": ["kritik_nabiz"],
+        "semptomlar": [],
+        "sonuc": "Kritik nabiz degeri - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "kritik_nabiz_degerlendirmesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 85,
+        "aciklama": "Nabiz 50'nin altinda veya 130'un uzerindedir."
+    },
+    {
+        "kural_id": "K25",
+        "kural_adi": "Hipotansiyon",
+        "kosullar": ["dusuk_tansiyon"],
+        "semptomlar": [],
+        "sonuc": "Hipotansiyon - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "hipotansiyon_degerlendirmesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 85,
+        "aciklama": "Sistolik tansiyon 90'in altindadir."
     }
 ])
 

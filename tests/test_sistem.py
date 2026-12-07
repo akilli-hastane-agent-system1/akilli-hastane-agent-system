@@ -28,6 +28,7 @@ from entegrasyon import HAZIR_SENARYOLAR, SistemEntegrasyonu
 from modul1_ajan_peas import AkilliHastaneOrtami, HastaVakasi
 from modul3_alfa_beta import alfa_beta
 from modul3_minimax_algoritmasi import OyunDurumu, SAAT_DEGERLERİ, minimax
+from modul4_bilgi_tabani import cakisma_coz
 from modul4_cikarim_motoru import cikarim_yap
 from modul5_1_uyelik_fonksiyonlari import ucgen_uyelik, yamuk_uyelik
 from modul5_3_durulastirma import triyaj_siniflandir
@@ -106,8 +107,20 @@ class TestModul4Cikarim(unittest.TestCase):
         hasta = HastaVakasi("H-T2", "Test", 50, 37.0, 120, 6, ["gogus_agrisi", "nefes_darligi"], "Acil_Giris")
         hasta.sistolik_tansiyon = 80
         sonuc = cikarim_yap(hasta)
+        # DEGISIKLIK: eskiden sadece karar == "K02" kontrol ediliyordu. Yeni K19 kurali
+        # (kardiyak risk + dusuk tansiyon) nihai karari degistirdigi icin K02-K03
+        # ozgulluk kontrolu cakisma_coz ile ayrica yapiliyor.
+        tetiklenenler = sonuc["cikarim"]["tetiklenen_kurallar"]
+        idler = {k["kural_id"] for k in tetiklenenler}
+        self.assertTrue({"K02", "K03"} <= idler)
+
         # K02 ve K03 oncelik=100, K02 daha ozgul (2 kosul) oldugu icin kazanmali
-        self.assertEqual(sonuc["karar"]["kural_id"], "K02")
+        esitler = [k for k in tetiklenenler if k["kural_id"] in ("K02", "K03")]
+        self.assertEqual(cakisma_coz(esitler)["kural_id"], "K02")
+
+        # Kardiyak risk + dusuk tansiyon: oncelik 110 olan K19 nihai karar olur
+        self.assertEqual(sonuc["karar"]["kural_id"], "K19")
+        self.assertEqual(sonuc["karar"]["hedef_birim"], "Yogun_Bakim")
 
     def test_hatali_agri_seviyesi(self):
         hasta = HastaVakasi("H-T3", "Test", 40, 37.0, 80, 15, [], "Acil_Giris")
@@ -195,7 +208,7 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
         self.assertEqual(saglik_kontrolu()["aktif_moduller"], [1, 2, 3, 4, 5])
         bilgi = sistem_bilgisi()
         self.assertIn("ortam_karakteristigi", bilgi)
-        self.assertEqual(len(bilgi["kural_tabani"]), 15)
+        self.assertEqual(len(bilgi["kural_tabani"]), 25)  # DEGISIKLIK: 15 -> 25 (K16-K25 eklendi)
         self.assertEqual(len(bilgi["bulanik_kurallar"]), 36)
         self.assertEqual(len(hazir_senaryolar()["senaryolar"]), 4)
         self.assertIn("hasta_id", rastgele_vaka())

@@ -64,7 +64,8 @@ HAZIR_SENARYOLAR = [
         "tahlil_sonuclari": {"wbc": 14500, "crp": 35, "hemoglobin": 12.5},
     },
     {
-        "senaryo_adi": "Dolaşım Riski & Anemi Çakışması (K14 → K03)",
+        # DEGISIKLIK: eski ad "Dolaşım Riski & Anemi Çakışması (K14 → K03)"; yeni K17 kuralıyla karar Sepsis → Yoğun Bakım oldu
+        "senaryo_adi": "Sepsis Şüphesi → Yoğun Bakım (K14 + K15 → K17)",
         "hasta_id": "H-103",
         "ad_soyad": "Mehmet Kaya",
         "yas": 59,
