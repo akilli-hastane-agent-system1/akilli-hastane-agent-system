@@ -105,5 +105,34 @@ class TestModul4KuralTabaniKapsami(unittest.TestCase):
         self.assertEqual(denenen, ["K17", "K18"])
 
 
+class TestModul4Modul5Tutarliligi(unittest.TestCase):
+
+    def test_ozel_teshis_bulanik_kurali_ezer(self):
+        # Bulanik kritik olsa da daha bilgilendirici K12 teshisi secilmeli
+        hasta = hasta_olustur(72, 39.2, 112, 5, ["oksuruk"], fuzzy=91.2)
+        self.assertEqual(cikarim_yap(hasta)["karar"]["kural_id"], "K12")
+
+    def test_bulanik_kritik_kural_tabanina_yansir(self):
+        hasta = hasta_olustur(45, 37.2, 95, 3, [], fuzzy=91.8)
+        sonuc = cikarim_yap(hasta)
+        self.assertEqual(sonuc["karar"]["kural_id"], "K26")
+        self.assertTrue(any("fuzzy_aciliyet_skoru = 91.8" in s for s in sonuc["aciklama"]))
+
+    def test_1000_rastgele_vakada_celiski_yok(self):
+        random.seed(315)
+        sistem = SistemEntegrasyonu()
+        for i in range(1000):
+            vaka = sistem.rastgele_vaka_uret()
+            sonuc = sistem.hasta_senaryosu_calistir(**vaka)
+            seviye = sonuc["modul5_fuzzy"]["triyaj"]["seviye"]
+            karar = sonuc["modul4_cikarim"]["karar"]
+            if seviye in ("Kritik", "Yüksek"):
+                with self.subTest(vaka=i, seviye=seviye):
+                    self.assertIsNotNone(karar["kural_id"])
+                    self.assertNotEqual(karar["hedef_birim"], "Muayene_Kat_1")
+                    # Muayeneye giden kurallarin en yuksek onceligi 55'tir
+                    self.assertGreater(karar["oncelik"], 55)
+
+
 if __name__ == "__main__":
     unittest.main()

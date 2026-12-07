@@ -522,6 +522,9 @@ class SistemEntegrasyonu:
         hasta.diyastolik_tansiyon = diyastolik_tansiyon
         hasta.tahlil_sonuclari = tahlil_sonuclari
 
+        # Canlı demodaki sırayla aynı: önce Modül 5 skoru, sonra Modül 4
+        self.bulanik_ajani.hasta_degerlendir(hasta)
+
         sorgu = hedef_sorgula(hasta, hedef)
         geri_karar = geri_zincirleme_ile_karar(hasta)
         ileri_karar = cikarim_yap(hasta)["karar"]

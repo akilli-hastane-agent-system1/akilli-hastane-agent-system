@@ -27,7 +27,11 @@ def olgulari_olustur(hasta):
         # Modul 1'de henuz bulunmayan ek tibbi bilgiler
         "sistolik_tansiyon": getattr(hasta, "sistolik_tansiyon", None),
         "diyastolik_tansiyon": getattr(hasta, "diyastolik_tansiyon", None),
-        "tahlil_sonuclari": getattr(hasta, "tahlil_sonuclari", None)
+        "tahlil_sonuclari": getattr(hasta, "tahlil_sonuclari", None),  # DEGISIKLIK: yeni alan icin sona virgul eklendi
+
+        # Modul 5'in hesapladigi bulanik aciliyet skoru (0-100).
+        # Entegrasyonda Modul 5, Modul 4'ten once calistigi icin doludur.
+        "fuzzy_aciliyet_skoru": getattr(hasta, "fuzzy_aciliyet_skoru", None)
     }
 
     return olgular
@@ -59,6 +63,12 @@ def onermeleri_olustur(olgular):
         "kritik_nabiz": (nabiz < 50 or nabiz > 130) if nabiz is not None else None,
         "cok_yuksek_tansiyon": sistolik >= 180 if sistolik is not None else None
     }
+
+    # Modul 5 ile ortak dil: esikler triyaj_siniflandir ile aynidir
+    # (>= 80 Kritik, >= 60 Yuksek)
+    skor = olgular.get("fuzzy_aciliyet_skoru")
+    onermeler["bulanik_kritik"] = skor >= 80 if skor is not None else None
+    onermeler["bulanik_yuksek"] = skor >= 60 if skor is not None else None
 
     return onermeler
 
@@ -405,11 +415,15 @@ KURALLAR.extend([
 ])
 
 
-# Yogun bakim, ameliyathane, norolojik bulgular ve kritik vitaller
-# icin ek kurallar (K16-K25)
+# Yogun bakim, ameliyathane, norolojik bulgular, kritik vitaller ve
+# Modul 5 baglantisi icin ek kurallar (K16-K27)
 #
 # Oncelik olcegi: 110 yogun bakim gerektiren hayati durumlar,
 # 105 acil cerrahi, 85-95 acil triyaj.
+# K26/K27 (Modul 5 baglantisi) bir GUVENLIK AGIDIR: onceligi muayeneye
+# yonlendiren kurallarin (en yuksek 55) ustunde, ozel teshis koyan triyaj
+# kurallarinin altindadir. Boylece bulanik triyaj kritik/yuksek diyen hasta
+# standart muayeneye dusmez, ama daha bilgilendirici bir teshis varsa o secilir.
 
 KURALLAR.extend([
     {
@@ -542,6 +556,32 @@ KURALLAR.extend([
         "hedef_birim": "Triyaj_Alani",
         "oncelik": 85,
         "aciklama": "Sistolik tansiyon 90'in altindadir."
+    },
+    {
+        "kural_id": "K26",
+        "kural_adi": "Bulanik triyaj kritik",
+        "kosullar": ["bulanik_kritik"],
+        "semptomlar": [],
+        "sonuc": "Bulanik triyaj kritik aciliyet - acil mudahale",
+        "sonuc_olgusu": "bulanik_kritik_aciliyet",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 65,
+        "aciklama": "Modul 5 bulanik aciliyet skoru 80 ve uzerindedir."
+    },
+    {
+        "kural_id": "K27",
+        "kural_adi": "Bulanik triyaj yuksek",
+        "kosullar": ["bulanik_yuksek"],
+        "semptomlar": [],
+        "sonuc": "Bulanik triyaj yuksek aciliyet - hizli degerlendirme",
+        "sonuc_olgusu": "bulanik_yuksek_aciliyet",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 60,
+        "aciklama": "Modul 5 bulanik aciliyet skoru 60 ve uzerindedir."
     }
 ])
 
@@ -629,7 +669,8 @@ def olgulari_dogrula(olgular):
 
     sayisal_alanlar = [
         "yas", "ates", "nabiz", "agri_seviyesi",
-        "sistolik_tansiyon", "diyastolik_tansiyon"
+        "sistolik_tansiyon", "diyastolik_tansiyon",  # DEGISIKLIK: sona virgul eklendi
+        "fuzzy_aciliyet_skoru"  # DEGISIKLIK: Modul 5 skoru da sayisal alan olarak dogrulaniyor
     ]
 
     for alan in sayisal_alanlar:
