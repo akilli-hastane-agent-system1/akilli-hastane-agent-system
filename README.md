@@ -15,6 +15,7 @@ Sistem, tek bir ortak hasta veri paketi (`HastaVakasi`) ve hastane yerleşke gra
 | **Modül 3: Kaynak Dağıtımı** | `modul3_minimax_algoritmasi.py`, `modul3_alfa_beta.py`, `modul3_performans_analizi.py` | Sınırlı kaynak slotları (`A, B, C, D`) için sıfır toplamlı oyun ağacı, `Minimax` ve `Alfa-Beta` budama algoritmaları, derinliğe göre düğüm tasarrufu analizi. |
 | **Modül 4: Kural Tabanlı Karar Destek** | `modul4_bilgi_tabani.py`, `modul4_cikarim_motoru.py` | 15 tıbbi `IF-THEN` kuralı (`K01–K15`), önerme/yüklem mantığı, ileri zincirleme (Forward Chaining), çakışma çözümü ve adım adım karar gerekçesi. |
 | **Modül 5: Bulanık Triyaj** | `modul5_1_uyelik_fonksiyonlari.py`, `modul5_2_kural_tabani_mamdani.py`, `modul5_3_durulastirma.py`, `modul5_4_bulanik_triyaj_ajani.py` | Ateş, nabız ve ağrı için üçgen/yamuk üyelik fonksiyonları, 36 kurallı Mamdani (`min-max`) çıkarım, 201 noktalı Centroid durulaştırma ve triyaj renk kodu (`AJAN-05`). |
+| **Modül 4 (Ek): Geriye Zincirleme** | `modul4_geri_zincirleme.py`, `tests/test_geri_zincirleme.py` | Hedef odaklı (Backward Chaining) çıkarım: hedef → onu üreten kural → alt hedefler → hasta verisi. İspat ağacı açıklaması, yanlış koşulda budama, eksik veride `BILINMIYOR` (üç değerli mantık), ileri zincirleme ile kural kontrol sayısı karşılaştırması ve karar tutarlılık kontrolü. |
 | **Entegrasyon, Web Arayüzü & Test** | `entegrasyon.py`, `app.py`, `static/`, `tests/test_sistem.py` | Modül 1–5'i uçtan uca bağlayan `SistemEntegrasyonu`, FastAPI sunucusu, harici kütüphanesiz SVG grafikli arayüz ve 15 testlik doğrulama paketi. |
 
 ---
@@ -82,6 +83,7 @@ Web arayüzü harici bir frontend çerçevesi veya CDN bağımlılığı olmadan
 * `GET /api/navigasyon-ozet` — Graftaki 56 başlangıç-hedef çifti için ortalama performans özeti
 * `GET /api/kaynak-analiz` — Derinlik 1–4 arası Minimax ve Alfa-Beta karşılaştırması
 * `POST /api/bulanik-hesapla` — Ateş, nabız ve ağrı için anlık Modül 5 hesabı
+* `POST /api/geri-zincirleme` — Seçilen hedefi (ör. `kardiyak_risk_suphesi`) geriye zincirleme ile kanıtlar; ispat ağacını ve ileri zincirleme karşılaştırmasını döndürür
 
 ---
 

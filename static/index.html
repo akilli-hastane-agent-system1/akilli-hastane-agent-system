@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Akıllı Hastane ve Acil Müdahale Sistemi</title>
-    <link rel="stylesheet" href="/static/style.css?v=7">
+    <link rel="stylesheet" href="/static/style.css?v=8">
 </head>
 <body>
     <header class="topbar">
@@ -321,6 +321,28 @@
                 <div id="modul4-canli-ozet" class="karar-ozet-kutu">Canlı Demo çalıştırıldığında sağlanan önermeler ve tetiklenen kurallar burada vurgulanır.</div>
                 <div id="modul4-kurallar-tablo"></div>
             </div>
+            <div class="kart">
+                <h2>Geriye Doğru Zincirleme (Hedef Odaklı Sorgu)</h2>
+                <p class="kucuk-not" style="margin-top: 0;">Canlı Demo formundaki hasta için seçilen hedef geriye doğru kanıtlanır: hedef → onu üreten kural → koşullar (alt hedefler) → hasta verisi. Bir koşul yanlış çıktığında kalan koşullar budanır.</p>
+                <div class="satir-kontrol" style="margin-bottom: 12px;">
+                    <div>
+                        <label for="gz-hedef">Sorgulanacak Hedef</label>
+                        <select id="gz-hedef" style="min-width: 360px;"></select>
+                    </div>
+                    <button type="button" id="btn-gz-sorgula" class="btn btn-ana" style="align-self: end;">Sorgula</button>
+                </div>
+                <div id="gz-ozet" class="karar-ozet-kutu">Bir hedef seçip "Sorgula" butonuna basın.</div>
+                <div class="iki-sutun">
+                    <div>
+                        <h3>İspat Ağacı</h3>
+                        <pre id="gz-agac" class="ispat-agaci"></pre>
+                    </div>
+                    <div>
+                        <h3>İleri ve Geri Zincirleme Karşılaştırması</h3>
+                        <div id="gz-karsilastirma"></div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- MODÜL 5: BULANIK TRİYAJ -->
@@ -358,6 +380,6 @@
         </section>
     </main>
 
-    <script src="/static/app.js?v=7"></script>
+    <script src="/static/app.js?v=8"></script>
 </body>
 </html>
