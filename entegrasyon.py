@@ -19,7 +19,7 @@ from modul3_hasta_slot_degerleri import SLOT_BILGISI, hastaya_gore_slot_degerler
 from modul4_bilgi_tabani import KURALLAR, bilgi_tabani_olustur
 from modul4_cikarim_motoru import KAYNAK, cikarim_yap, secim_gerekcesi
 from modul4_geri_zincirleme import geri_zincirleme_ile_karar, hedef_sorgula, sorgulanabilir_hedefler
-from modul5_1_uyelik_fonksiyonlari import CIKIS_KUMELERI, GIRIS_KUMELERI
+from modul5_1_uyelik_fonksiyonlari import CIKIS_KUMELERI, EVREN_ARALIKLARI, GIRIS_KUMELERI
 from modul5_2_kural_tabani_mamdani import BULANIK_KURALLAR
 from modul5_4_bulanik_triyaj_ajani import BulanikTriyajAjani
 
@@ -169,6 +169,7 @@ class SistemEntegrasyonu:
             "hastane_grafi": self.hastane.hastane_grafi,
             "dugum_koordinatlari": self.hastane.dugum_koordinatlari,
             "bulanik_kumeler": {
+                "evren": EVREN_ARALIKLARI,
                 "giris": GIRIS_KUMELERI,
                 "cikis": CIKIS_KUMELERI,
             },

@@ -511,8 +511,170 @@ function modul4TabloGuncelle() {
     document.getElementById("modul4-kurallar-tablo").innerHTML = html;
 }
 
+function uyelikGrafigiCiz(svgId, evren, kumeler, renkHarita, aktifDeger = null, esikler = null) {
+    const svg = document.getElementById(svgId);
+    if (!svg || !evren || !kumeler) return;
+    svg.innerHTML = "";
+
+    const [xMin, xMax] = evren;
+    const w = 480;
+    const h = 205;
+    const padL = 34;
+    const padR = 14;
+    const padT = 14;
+    const padB = 46;
+
+    const olcekX = (x) => padL + ((x - xMin) / (xMax - xMin)) * (w - padL - padR);
+    const olcekY = (y) => h - padB - y * (h - padT - padB);
+
+    // Yatay 0.5 ve 1.0 klavuz çizgileri
+    [0.0, 0.5, 1.0].forEach((yVal) => {
+        const y = olcekY(yVal);
+        if (yVal > 0) {
+            svg.appendChild(svgEl("line", {
+                x1: padL, y1: y, x2: w - padR, y2: y,
+                stroke: "#e2e8f0",
+                "stroke-dasharray": "3 3",
+            }));
+        }
+        svg.appendChild(svgEl("text", {
+            x: padL - 6, y: y + 4,
+            "text-anchor": "end",
+            "font-size": 10.5,
+            fill: "#64748b",
+        }, yVal.toFixed(1)));
+    });
+
+    // Dış çerçeve çizgileri
+    svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: olcekY(0), stroke: "#cbd5e1" }));
+    svg.appendChild(svgEl("line", { x1: padL, y1: olcekY(0), x2: w - padR, y2: olcekY(0), stroke: "#cbd5e1" }));
+
+    // X ekseni 5 eşit etiket
+    for (let i = 0; i <= 4; i += 1) {
+        const xVal = xMin + (i / 4) * (xMax - xMin);
+        const etiket = Number.isInteger(xVal) ? String(xVal) : String(Number(xVal.toFixed(1)));
+        svg.appendChild(svgEl("text", {
+            x: olcekX(xVal), y: olcekY(0) + 15,
+            "text-anchor": "middle",
+            "font-size": 10.5,
+            fill: "#64748b",
+        }, etiket));
+    }
+
+    // Çıkış grafiğindeki triyaj eşikleri (30, 60, 80)
+    if (esikler) {
+        esikler.forEach((e) => {
+            const ex = olcekX(e);
+            svg.appendChild(svgEl("line", {
+                x1: ex, y1: padT, x2: ex, y2: olcekY(0),
+                stroke: "#94a3b8",
+                "stroke-dasharray": "2 3",
+            }));
+            svg.appendChild(svgEl("text", {
+                x: ex + 3, y: padT + 12,
+                "font-size": 10,
+                "font-weight": 600,
+                fill: "#475569",
+            }, `Eşik ${e}`));
+        });
+    }
+
+    // Üyelik kümelerini çiz
+    const kumeListesi = Object.entries(kumeler);
+    kumeListesi.forEach(([ad, tanim]) => {
+        const renk = renkHarita[ad] || { cizgi: "#2563eb", dolgu: "rgba(37, 99, 235, 0.14)" };
+        const p = tanim.parametreler;
+        const noktalar = tanim.tip === "ucgen"
+            ? [[p[0], 0], [p[1], 1], [p[2], 0]]
+            : [[p[0], 0], [p[1], 1], [p[2], 1], [p[3], 0]];
+
+        const dolguNoktalari = noktalar.map(([x, y]) => `${olcekX(x).toFixed(1)},${olcekY(y).toFixed(1)}`).join(" ");
+        svg.appendChild(svgEl("polygon", {
+            points: dolguNoktalari,
+            fill: renk.dolgu,
+        }));
+
+        const cizgiNoktalari = [[xMin, 0], ...noktalar, [xMax, 0]]
+            .map(([x, y]) => `${olcekX(x).toFixed(1)},${olcekY(y).toFixed(1)}`)
+            .join(" ");
+        svg.appendChild(svgEl("polyline", {
+            points: cizgiNoktalari,
+            fill: "none",
+            stroke: renk.cizgi,
+            "stroke-width": 2,
+            "stroke-linejoin": "round",
+        }));
+    });
+
+    // Seçili hasta değeri için dik siyah kesikli çizgi
+    if (aktifDeger !== null && aktifDeger !== undefined && Number.isFinite(aktifDeger)) {
+        const sinirli = Math.min(Math.max(aktifDeger, xMin), xMax);
+        const cx = olcekX(sinirli);
+        svg.appendChild(svgEl("line", {
+            x1: cx, y1: padT, x2: cx, y2: olcekY(0),
+            stroke: "#0f172a",
+            "stroke-width": 2,
+            "stroke-dasharray": "4 3",
+        }));
+    }
+
+    // Alt açıklama (legend)
+    let lx = padL;
+    const ly = h - 10;
+    kumeListesi.forEach(([ad]) => {
+        const renk = renkHarita[ad] || { cizgi: "#2563eb" };
+        const etiket = ad.replaceAll("_", " ");
+        svg.appendChild(svgEl("rect", { x: lx, y: ly - 9, width: 9, height: 9, rx: 2, fill: renk.cizgi }));
+        svg.appendChild(svgEl("text", { x: lx + 13, y: ly - 1, "font-size": 10.5, fill: "#334155" }, etiket));
+        lx += 24 + etiket.length * 6.2;
+    });
+}
+
+function modul5GrafikleriGuncelle() {
+    if (!durum.sistemBilgisi || !durum.sistemBilgisi.bulanik_kumeler.evren) return;
+    const { evren, giris, cikis } = durum.sistemBilgisi.bulanik_kumeler;
+    const b = durum.sonBulanik;
+
+    const mavi = { cizgi: "#2563eb", dolgu: "rgba(37, 99, 235, 0.14)" };
+    const yesil = { cizgi: "#16a34a", dolgu: "rgba(22, 163, 74, 0.14)" };
+    const sari = { cizgi: "#d97706", dolgu: "rgba(217, 119, 6, 0.14)" };
+    const turuncu = { cizgi: "#ea580c", dolgu: "rgba(234, 88, 12, 0.14)" };
+    const kirmizi = { cizgi: "#dc2626", dolgu: "rgba(220, 38, 38, 0.14)" };
+
+    uyelikGrafigiCiz(
+        "svg-m5-ates",
+        evren.ates,
+        giris.ates,
+        { Dusuk: mavi, Normal: yesil, Hafif_Ates: sari, Yuksek_Ates: kirmizi },
+        b ? b.sinirli_girisler.ates : null
+    );
+    uyelikGrafigiCiz(
+        "svg-m5-nabiz",
+        evren.nabiz,
+        giris.nabiz,
+        { Dusuk: mavi, Normal: yesil, Tasikardi: kirmizi },
+        b ? b.sinirli_girisler.nabiz : null
+    );
+    uyelikGrafigiCiz(
+        "svg-m5-agri",
+        evren.agri_seviyesi,
+        giris.agri_seviyesi,
+        { Hafif: yesil, Orta: sari, Siddetli: kirmizi },
+        b ? b.sinirli_girisler.agri_seviyesi : null
+    );
+    uyelikGrafigiCiz(
+        "svg-m5-aciliyet",
+        evren.aciliyet,
+        cikis,
+        { Dusuk: yesil, Orta: sari, Yuksek: turuncu, Kritik: kirmizi },
+        b ? b.aciliyet_skoru : null,
+        [30, 60, 80]
+    );
+}
+
 function modul5TabloGuncelle() {
     if (!durum.sistemBilgisi) return;
+    modul5GrafikleriGuncelle();
     const b = durum.sonBulanik;
 
     const sonucOzet = document.getElementById("modul5-sonuc-ozet");
