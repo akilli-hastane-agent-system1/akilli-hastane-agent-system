@@ -477,3 +477,22 @@ svg.grafik-tuval {
 .ispat-agaci .gz-bilinmiyor { color: #9a6700; font-weight: 600; }
 .ispat-agaci .gz-budama { color: #8a94a6; font-style: italic; }
 
+.grafik-kart {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    background: #ffffff;
+}
+
+.grafik-baslik {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+}
+
+.grafik-kart svg.grafik-tuval {
+    border: none;
+}
+
+
