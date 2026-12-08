@@ -131,28 +131,28 @@ class AkilliHastaneOrtami:
         self.ajan_kaydet(AjanTabani(
             "AJAN-01", "Acil Müdahale Koordinatörü", "Modül 1 (Merkez)",
             PEASModeli(
-                ["Toplam müdahale süresini minimize etme", "Modüller arası senkronizasyon başarısı"],
-                "Akıllı hastane bilgi yönetim ağı ve tüm alt birimler",
-                ["Alt ajan tetikleyicileri", "Merkezi GUI kontrol ekranı", "Acil durum alarm sistemi"],
-                ["Alt ajan durum raporları", "Acil çağrı kayıtları"]
+                ["Modüller arası uçtan uca senkronizasyon başarısı (M1→M5→M4→M2→M3)", "Tutarlı ortak hasta veri akışı (HastaVakasi)"],
+                "Akıllı hastane bilgi yönetim sistemi ve 5 yapay zeka modülü",
+                ["Alt modül tetikleyicileri", "Web arayüzü (FastAPI) sonuç ve alarm ekranı"],
+                ["HastaVakasi giriş verileri (hazır senaryo, rastgele vaka veya manuel giriş)", "Alt modül durum ve sonuç çıktıları"]
             )
         ))
         self.ajan_kaydet(AjanTabani(
             "AJAN-02", "Otonom Sedye ve Navigasyon Ajanı", "Modül 2 (Arama Motoru)",
             PEASModeli(
-                ["En düşük yol maliyeti g(n)", "En az genişletilen düğüm sayısı", "Minimum ulaşım süresi"],
-                "Hastane yerleşkesi durum uzayı grafı G=(V,E), katlar, koridorlar ve asansörler",
-                ["Otonom sedye/ilaç robotu motorları", "Rota yönlendirme ekranı"],
-                ["Konum düğüm okuyucuları (RFID/UWB)", "Koridor yoğunluk ve maliyet sensörleri"]
+                ["En düşük yol maliyeti g(n) (UCS ve A* optimalliği)", "Sezgisel h(n) ile genişletilen düğüm sayısını azaltma", "Minimum hesaplama süresi (ms)"],
+                "8 düğümlü hastane yerleşkesi durum uzayı grafı G=(V,E) ve (x, y) koordinat düzlemi",
+                ["En uygun rota çıktısı ve adım izi", "Hastane haritası (SVG) yönlendirme ekranı"],
+                ["Başlangıç ve hedef düğüm bilgisi", "Graf kenar maliyetleri ve düğüm (x, y) koordinatları"]
             )
         ))
         self.ajan_kaydet(AjanTabani(
             "AJAN-03", "Kritik Kaynak Dağıtım Ajanı", "Modül 3 (Minimax & Alfa-Beta)",
             PEASModeli(
-                ["Kritik hasta sağkalım faydasını maksimize etme", "Alfa-Beta budama verimliliği", "Sıfır kaynak çatışması"],
-                "Sınırlı hastane kaynakları (Yoğun Bakım Yatağı, Ameliyathane, Cerrahi Ekip)",
-                ["Ameliyathane/yatak tahsis kilidi", "Planlı operasyon erteleme/onaylama komutu"],
-                ["Yatak doluluk izleyicileri", "Acil vaka ve planlı operasyon talep kuyruğu"]
+                ["MAX tarafı net fayda puanını maksimize etme", "Alfa-Beta budama ile arama tasarrufu", "Minimax ile birebir aynı karar üretme"],
+                "Sınırlı kaynak/zaman slotları (A, B, C, D) üzerinde iki taraflı (MAX/MIN) sıfır toplamlı oyun ağacı",
+                ["En uygun kaynak slotu (A-D) seçimi ve tahsis onayı", "Derinlik bazlı (1-4) performans karşılaştırma çıktısı"],
+                ["Mevcut boş slot listesi (A, B, C, D)", "Slot fayda değerleri matrisi ve arama derinliği bilgisi"]
             )
         ))
         self.ajan_kaydet(AjanTabani(
@@ -161,7 +161,7 @@ class AkilliHastaneOrtami:
                 ["Doğru ön tanı ve sevk isabeti", "Çakışma çözümü başarısı", "Adım adım açıklanabilirlik (Explanation)"],
                 "Tıbbi bilgi tabanı (Knowledge Base) ve hasta klinik bulguları (Facts)",
                 ["Ön tanı ve sevk raporu üreteci", "Kural açıklama ekranı"],
-                ["Hasta yaş, tansiyon ve semptom girişleri", "Kan tahlili veri okuyucusu"]
+                ["Hasta yaş, ateş, nabız, ağrı ve tansiyon girişleri", "Semptom listesi ve kan tahlili sonuçları (WBC, CRP, Hemoglobin)"]
             )
         ))
         self.ajan_kaydet(AjanTabani(
@@ -170,7 +170,7 @@ class AkilliHastaneOrtami:
                 ["Hassas aciliyet katsayısı (0-100)", "Sıfır kritik vaka kaçırma", "Belirsizlik altında kararlılık"],
                 "Acil servis triyaj alanı ve kesin sınırı olmayan fizyolojik hasta sinyalleri",
                 ["Triyaj öncelik/renk kodu atayıcı", "Acil müdahale alarmı"],
-                ["Dijital ateş ölçer", "Nabız/oksimetre sensörü", "Görsel Ağrı Ölçeği (VAS) girişi"]
+                ["Ateş (°C) girişi", "Nabız (atım/dk) girişi", "Görsel Ağrı Ölçeği (0-10 VAS) girişi"]
             )
         ))
 
@@ -187,11 +187,11 @@ class HastaVakasi:
         self.semptomlar = semptomlar
         self.baslangic_konumu = baslangic_konumu
 
-        # Diğer modüllerin dolduracağı alanlar
-        self.fuzzy_aciliyet_skoru = None   # Modül 5 dolduracak
-        self.on_tani_ve_hedef_birim = None # Modül 4 dolduracak
-        self.kaynak_onayi = None           # Modül 3 dolduracak
-        self.hesaplanan_rota = None        # Modül 2 dolduracak
+        # Diğer modüllerin kalıtım alacağı alan
+        self.fuzzy_aciliyet_skoru = None   
+        self.on_tani_ve_hedef_birim = None 
+        self.kaynak_onayi = None           
+        self.hesaplanan_rota = None        
 
 
 # =====================================================================
