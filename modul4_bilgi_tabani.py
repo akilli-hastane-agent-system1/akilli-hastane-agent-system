@@ -22,7 +22,6 @@ def olgulari_olustur(hasta):
         "ates": hasta.ates,
         "nabiz": hasta.nabiz,
         "agri_seviyesi": hasta.agri_seviyesi,
-        "semptomlar": hasta.semptomlar,
 
         # Modul 1'de henuz bulunmayan ek tibbi bilgiler
         "sistolik_tansiyon": getattr(hasta, "sistolik_tansiyon", None),
@@ -76,15 +75,6 @@ def onermeleri_olustur(olgular):
 
 # 3. YUKLEM MANTIGI (PREDICATE LOGIC)
 
-def semptom_var(olgular, semptom):
-    semptomlar = olgular["semptomlar"]
-
-    if semptomlar is None:
-        return None
-
-    return semptom in semptomlar
-
-
 def yuklemleri_olustur(olgular, onermeler):
     hasta_id = olgular["hasta_id"]
 
@@ -104,14 +94,6 @@ def yuklemleri_olustur(olgular, onermeler):
 
         if deger is True:
             yuklemler.append((onerme, hasta_id))
-
-    # Hastanin semptomlari
-    if olgular["semptomlar"] is not None:
-
-        for semptom in olgular["semptomlar"]:
-            yuklemler.append(
-                ("semptom_var", hasta_id, semptom)
-            )
 
     # Hastanin tahlil sonuclari
     if olgular["tahlil_sonuclari"] is not None:
@@ -133,35 +115,32 @@ def yuklemleri_olustur(olgular, onermeler):
 KURALLAR = [
     {
         "kural_id": "K01",
-        "kural_adi": "Solunum yolu enfeksiyonu suphesi",
+        "kural_adi": "Enfeksiyon suphesi",
         "kosullar": ["yuksek_ates"],
-        "semptomlar": ["oksuruk"],
-        "sonuc": "Solunum yolu enfeksiyonu suphesi",
-        "sonuc_olgusu": "solunum_enfeksiyonu_suphesi",
+        "sonuc": "Enfeksiyon suphesi",
+        "sonuc_olgusu": "enfeksiyon_suphesi",
         "sonuc_tipi": "nihai",
         "seviye": 1,
         "hedef_birim": "Muayene_Kat_1",
         "oncelik": 40,
-        "aciklama": "Yuksek ates ve oksuruk birlikte kaydedilmistir."
+        "aciklama": "Vucut sicakligi 38 derece ve uzerindedir."
     },
     {
         "kural_id": "K02",
         "kural_adi": "Kardiyak risk suphesi",
-        "kosullar": ["kardiyopulmoner_bulgu", "yuksek_nabiz"],
-        "semptomlar": [],
+        "kosullar": ["yuksek_nabiz", "siddetli_agri"],
         "sonuc": "Kardiyak risk acisindan degerlendirme ihtiyaci",
         "sonuc_olgusu": "kardiyak_risk_suphesi",
         "sonuc_tipi": "nihai",
-        "seviye": 2,
+        "seviye": 1,
         "hedef_birim": "Triyaj_Alani",
         "oncelik": 100,
-        "aciklama": "Kardiyopulmoner bulgu ve yuksek nabiz mevcuttur."
+        "aciklama": "Yuksek nabiz ve siddetli agri birlikte kaydedilmistir."
     },
     {
         "kural_id": "K03",
         "kural_adi": "Dolanim bozuklugu riski",
         "kosullar": ["dolanim_risk_bulgusu"],
-        "semptomlar": [],
         "sonuc": "Dolanim bozuklugu acisindan degerlendirme ihtiyaci",
         "sonuc_olgusu": "dolanim_bozuklugu_riski",
         "sonuc_tipi": "nihai",
@@ -172,22 +151,20 @@ KURALLAR = [
     },
     {
         "kural_id": "K04",
-        "kural_adi": "Siddetli karin agrisi",
+        "kural_adi": "Siddetli agri",
         "kosullar": ["siddetli_agri"],
-        "semptomlar": ["karin_agrisi"],
-        "sonuc": "Acil karin agrisi degerlendirme ihtiyaci",
-        "sonuc_olgusu": "acil_karin_agrisi_degerlendirmesi",
+        "sonuc": "Siddetli agri degerlendirme ihtiyaci",
+        "sonuc_olgusu": "siddetli_agri_degerlendirmesi",
         "sonuc_tipi": "nihai",
         "seviye": 1,
         "hedef_birim": "Triyaj_Alani",
         "oncelik": 80,
-        "aciklama": "Karin agrisi ve yuksek agri seviyesi kaydedilmistir."
+        "aciklama": "Agri seviyesi 7 ve uzerindedir."
     },
     {
         "kural_id": "K05",
         "kural_adi": "Ileri yasta enfeksiyon riski",
         "kosullar": ["ileri_yas", "yuksek_ates"],
-        "semptomlar": [],
         "sonuc": "Ileri yasta enfeksiyon suphesi",
         "sonuc_olgusu": "ileri_yasta_enfeksiyon_suphesi",
         "sonuc_tipi": "nihai",
@@ -200,7 +177,6 @@ KURALLAR = [
         "kural_id": "K06",
         "kural_adi": "Yuksek tansiyon bulgusu",
         "kosullar": ["yuksek_tansiyon"],
-        "semptomlar": [],
         "sonuc": "Tansiyon degerlendirme ihtiyaci",
         "sonuc_olgusu": "tansiyon_degerlendirmesi",
         "sonuc_tipi": "nihai",
@@ -213,7 +189,6 @@ KURALLAR = [
         "kural_id": "K07",
         "kural_adi": "Dusuk vucut sicakligi",
         "kosullar": ["dusuk_ates"],
-        "semptomlar": [],
         "sonuc": "Hipotermi suphesi",
         "sonuc_olgusu": "hipotermi_suphesi",
         "sonuc_tipi": "nihai",
@@ -226,7 +201,6 @@ KURALLAR = [
         "kural_id": "K08",
         "kural_adi": "Dusuk nabiz bulgusu",
         "kosullar": ["dusuk_nabiz"],
-        "semptomlar": [],
         "sonuc": "Bradikardi acisindan degerlendirme ihtiyaci",
         "sonuc_olgusu": "bradikardi_degerlendirmesi",
         "sonuc_tipi": "nihai",
@@ -301,7 +275,6 @@ KURALLAR.extend([
         "kural_id": "K09",
         "kural_adi": "Enflamasyon bulgulari",
         "kosullar": ["laboratuvar_enflamasyon_bulgusu", "yuksek_ates"],
-        "semptomlar": [],
         "sonuc": "Enflamasyon acisindan degerlendirme ihtiyaci",
         "sonuc_olgusu": "enflamasyon_riski",
         "sonuc_tipi": "nihai",
@@ -314,33 +287,13 @@ KURALLAR.extend([
         "kural_id": "K10",
         "kural_adi": "Dusuk hemoglobin bulgusu",
         "kosullar": ["dusuk_hemoglobin"],
-        "semptomlar": ["halsizlik"],
         "sonuc": "Anemi acisindan degerlendirme ihtiyaci",
         "sonuc_olgusu": "anemi_degerlendirmesi",
         "sonuc_tipi": "nihai",
         "seviye": 1,
         "hedef_birim": "Muayene_Kat_1",
         "oncelik": 55,
-        "aciklama": "Dusuk hemoglobin ve halsizlik kaydedilmistir."
-    }
-])
-
-
-# Zincirleme cikarim icin ara sonuc kurallari
-
-KURALLAR.extend([
-    {
-        "kural_id": "K13",
-        "kural_adi": "Kardiyopulmoner bulgu",
-        "kosullar": [],
-        "semptomlar": ["gogus_agrisi", "nefes_darligi"],
-        "sonuc": "Kardiyopulmoner bulgu",
-        "sonuc_olgusu": "kardiyopulmoner_bulgu",
-        "sonuc_tipi": "ara",
-        "seviye": 1,
-        "hedef_birim": None,
-        "oncelik": 100,
-        "aciklama": "Gogus agrisi ve nefes darligi birlikte kaydedilmistir."
+        "aciklama": "Hemoglobin degeri belirlenen alt esigin altindadir."
     }
 ])
 
@@ -351,21 +304,19 @@ KURALLAR.extend([
     {
         "kural_id": "K11",
         "kural_adi": "Artmis enfeksiyon riski",
-        "kosullar": ["solunum_enfeksiyonu_suphesi", "yuksek_nabiz"],
-        "semptomlar": [],
+        "kosullar": ["enfeksiyon_suphesi", "yuksek_nabiz"],
         "sonuc": "Artmis enfeksiyon riski",
         "sonuc_olgusu": "artmis_enfeksiyon_riski",
         "sonuc_tipi": "ara",
         "seviye": 2,
         "hedef_birim": None,
         "oncelik": 70,
-        "aciklama": "Solunum enfeksiyonu suphesi ve yuksek nabiz mevcuttur."
+        "aciklama": "Enfeksiyon suphesi ve yuksek nabiz mevcuttur."
     },
     {
         "kural_id": "K12",
         "kural_adi": "Oncelikli enfeksiyon degerlendirmesi",
         "kosullar": ["artmis_enfeksiyon_riski", "ileri_yas"],
-        "semptomlar": [],
         "sonuc": "Oncelikli enfeksiyon degerlendirme ihtiyaci",
         "sonuc_olgusu": "oncelikli_enfeksiyon_degerlendirmesi",
         "sonuc_tipi": "nihai",
@@ -381,10 +332,9 @@ KURALLAR.extend([
 
 KURALLAR.extend([
     {
-        "kural_id": "K14",
+        "kural_id": "K13",
         "kural_adi": "Dolanim risk bulgusu",
         "kosullar": ["dusuk_tansiyon", "yuksek_nabiz"],
-        "semptomlar": [],
         "sonuc": "Dolanim risk bulgusu",
         "sonuc_olgusu": "dolanim_risk_bulgusu",
         "sonuc_tipi": "ara",
@@ -400,10 +350,9 @@ KURALLAR.extend([
 
 KURALLAR.extend([
     {
-        "kural_id": "K15",
+        "kural_id": "K14",
         "kural_adi": "Laboratuvar enflamasyon bulgusu",
         "kosullar": ["yuksek_wbc", "yuksek_crp"],
-        "semptomlar": [],
         "sonuc": "Laboratuvar enflamasyon bulgusu",
         "sonuc_olgusu": "laboratuvar_enflamasyon_bulgusu",
         "sonuc_tipi": "ara",
@@ -415,35 +364,21 @@ KURALLAR.extend([
 ])
 
 
-# Yogun bakim, ameliyathane, norolojik bulgular, kritik vitaller ve
-# Modul 5 baglantisi icin ek kurallar (K16-K27)
+# Yogun bakim, ameliyathane, kritik vitaller ve Modul 5 baglantisi
+# icin ek kurallar (K15-K23)
 #
 # Oncelik olcegi: 110 yogun bakim gerektiren hayati durumlar,
 # 105 acil cerrahi, 85-95 acil triyaj.
-# K26/K27 (Modul 5 baglantisi) bir GUVENLIK AGIDIR: onceligi muayeneye
+# K22/K23 (Modul 5 baglantisi) bir GUVENLIK AGIDIR: onceligi muayeneye
 # yonlendiren kurallarin (en yuksek 55) ustunde, ozel teshis koyan triyaj
 # kurallarinin altindadir. Boylece bulanik triyaj kritik/yuksek diyen hasta
 # standart muayeneye dusmez, ama daha bilgilendirici bir teshis varsa o secilir.
 
 KURALLAR.extend([
     {
-        "kural_id": "K16",
-        "kural_adi": "Sok suphesi",
-        "kosullar": ["dusuk_tansiyon"],
-        "semptomlar": ["bilinc_bulanikligi"],
-        "sonuc": "Sok suphesi - yogun bakim degerlendirmesi",
-        "sonuc_olgusu": "sok_suphesi",
-        "sonuc_tipi": "nihai",
-        "seviye": 1,
-        "hedef_birim": "Yogun_Bakim",
-        "oncelik": 110,
-        "aciklama": "Dusuk tansiyon ile birlikte bilinc bulanikligi mevcuttur."
-    },
-    {
-        "kural_id": "K17",
+        "kural_id": "K15",
         "kural_adi": "Sepsis suphesi (laboratuvar)",
         "kosullar": ["laboratuvar_enflamasyon_bulgusu", "dolanim_risk_bulgusu"],
-        "semptomlar": [],
         "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
         "sonuc_olgusu": "sepsis_suphesi",
         "sonuc_tipi": "nihai",
@@ -453,89 +388,58 @@ KURALLAR.extend([
         "aciklama": "Laboratuvar enflamasyon bulgusu ve dolanim risk bulgusu birliktedir."
     },
     {
-        # K17 ile ayni sonucu uretir: iki kural VEYA (OR) gibi calisir
-        "kural_id": "K18",
-        "kural_adi": "Sepsis suphesi (solunum enfeksiyonu)",
-        "kosullar": ["solunum_enfeksiyonu_suphesi", "dolanim_risk_bulgusu"],
-        "semptomlar": [],
+        # K15 ile ayni sonucu uretir: iki kural VEYA (OR) gibi calisir
+        "kural_id": "K16",
+        "kural_adi": "Sepsis suphesi (klinik)",
+        "kosullar": ["enfeksiyon_suphesi", "dolanim_risk_bulgusu"],
         "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
         "sonuc_olgusu": "sepsis_suphesi",
         "sonuc_tipi": "nihai",
-        "seviye": 3,
+        "seviye": 2,
         "hedef_birim": "Yogun_Bakim",
         "oncelik": 110,
-        "aciklama": "Solunum enfeksiyonu suphesi ve dolanim risk bulgusu birliktedir."
+        "aciklama": "Enfeksiyon suphesi ve dolanim risk bulgusu birliktedir."
     },
     {
-        "kural_id": "K19",
+        "kural_id": "K17",
         "kural_adi": "Kardiyojenik sok suphesi",
         "kosullar": ["kardiyak_risk_suphesi", "dusuk_tansiyon"],
-        "semptomlar": [],
         "sonuc": "Kardiyojenik sok suphesi - yogun bakim degerlendirmesi",
         "sonuc_olgusu": "kardiyojenik_sok_suphesi",
         "sonuc_tipi": "nihai",
-        "seviye": 3,
+        "seviye": 2,
         "hedef_birim": "Yogun_Bakim",
         "oncelik": 110,
         "aciklama": "Kardiyak risk suphesi ile birlikte dusuk tansiyon mevcuttur."
     },
     {
-        "kural_id": "K20",
-        "kural_adi": "Akut karin (cerrahi) suphesi",
-        "kosullar": ["acil_karin_agrisi_degerlendirmesi", "yuksek_ates", "yuksek_wbc"],
-        "semptomlar": [],
-        "sonuc": "Akut karin suphesi - acil cerrahi degerlendirme",
-        "sonuc_olgusu": "akut_karin_suphesi",
+        "kural_id": "K18",
+        "kural_adi": "Acil cerrahi durum suphesi",
+        "kosullar": ["siddetli_agri_degerlendirmesi", "yuksek_ates", "yuksek_wbc"],
+        "sonuc": "Acil cerrahi durum suphesi - cerrahi degerlendirme",
+        "sonuc_olgusu": "acil_cerrahi_suphesi",
         "sonuc_tipi": "nihai",
         "seviye": 2,
         "hedef_birim": "Ameliyathane_Kat2",
         "oncelik": 105,
-        "aciklama": "Siddetli karin agrisina yuksek ates ve yuksek WBC eslik etmektedir."
+        "aciklama": "Siddetli agriya yuksek ates ve yuksek WBC eslik etmektedir."
     },
     {
-        "kural_id": "K21",
-        "kural_adi": "Menenjit suphesi",
-        "kosullar": ["yuksek_ates"],
-        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
-        "sonuc": "Menenjit suphesi - acil norolojik degerlendirme",
-        "sonuc_olgusu": "menenjit_suphesi",
-        "sonuc_tipi": "nihai",
-        "seviye": 1,
-        "hedef_birim": "Yogun_Bakim",
-        "oncelik": 110,
-        "aciklama": "Yuksek ates, bas agrisi ve bilinc bulanikligi birliktedir."
-    },
-    {
-        "kural_id": "K22",
+        "kural_id": "K19",
         "kural_adi": "Hipertansif acil durum",
         "kosullar": ["cok_yuksek_tansiyon"],
-        "semptomlar": ["bas_agrisi"],
         "sonuc": "Hipertansif acil durum suphesi",
         "sonuc_olgusu": "hipertansif_acil_suphesi",
         "sonuc_tipi": "nihai",
         "seviye": 1,
         "hedef_birim": "Triyaj_Alani",
         "oncelik": 95,
-        "aciklama": "Sistolik tansiyon 180 ve uzerindedir ve bas agrisi eslik etmektedir."
+        "aciklama": "Sistolik tansiyon 180 ve uzerindedir."
     },
     {
-        "kural_id": "K23",
-        "kural_adi": "Bilinc degisikligi",
-        "kosullar": [],
-        "semptomlar": ["bilinc_bulanikligi"],
-        "sonuc": "Bilinc degisikligi - acil degerlendirme ihtiyaci",
-        "sonuc_olgusu": "bilinc_degisikligi",
-        "sonuc_tipi": "nihai",
-        "seviye": 1,
-        "hedef_birim": "Triyaj_Alani",
-        "oncelik": 90,
-        "aciklama": "Bilinc bulanikligi tek basina acil degerlendirme gerektirir."
-    },
-    {
-        "kural_id": "K24",
+        "kural_id": "K20",
         "kural_adi": "Kritik nabiz",
         "kosullar": ["kritik_nabiz"],
-        "semptomlar": [],
         "sonuc": "Kritik nabiz degeri - acil degerlendirme ihtiyaci",
         "sonuc_olgusu": "kritik_nabiz_degerlendirmesi",
         "sonuc_tipi": "nihai",
@@ -545,10 +449,9 @@ KURALLAR.extend([
         "aciklama": "Nabiz 50'nin altinda veya 130'un uzerindedir."
     },
     {
-        "kural_id": "K25",
+        "kural_id": "K21",
         "kural_adi": "Hipotansiyon",
         "kosullar": ["dusuk_tansiyon"],
-        "semptomlar": [],
         "sonuc": "Hipotansiyon - acil degerlendirme ihtiyaci",
         "sonuc_olgusu": "hipotansiyon_degerlendirmesi",
         "sonuc_tipi": "nihai",
@@ -558,10 +461,9 @@ KURALLAR.extend([
         "aciklama": "Sistolik tansiyon 90'in altindadir."
     },
     {
-        "kural_id": "K26",
+        "kural_id": "K22",
         "kural_adi": "Bulanik triyaj kritik",
         "kosullar": ["bulanik_kritik"],
-        "semptomlar": [],
         "sonuc": "Bulanik triyaj kritik aciliyet - acil mudahale",
         "sonuc_olgusu": "bulanik_kritik_aciliyet",
         "sonuc_tipi": "nihai",
@@ -571,10 +473,9 @@ KURALLAR.extend([
         "aciklama": "Modul 5 bulanik aciliyet skoru 80 ve uzerindedir."
     },
     {
-        "kural_id": "K27",
+        "kural_id": "K23",
         "kural_adi": "Bulanik triyaj yuksek",
         "kosullar": ["bulanik_yuksek"],
-        "semptomlar": [],
         "sonuc": "Bulanik triyaj yuksek aciliyet - hizli degerlendirme",
         "sonuc_olgusu": "bulanik_yuksek_aciliyet",
         "sonuc_tipi": "nihai",
@@ -599,10 +500,6 @@ def degiskenli_kurallari_olustur():
         # Mantiksal onermelerin yukleme donusturulmesi
         for kosul in kural["kosullar"]:
             kosullar.append((kosul, "x"))
-
-        # Semptomlarin yukleme donusturulmesi
-        for semptom in kural["semptomlar"]:
-            kosullar.append(("semptom_var", "x", semptom))
 
         yuklem_kurali = {
             "kural_id": kural["kural_id"],
@@ -653,7 +550,7 @@ def cakisma_coz(tetiklenen_kurallar, sadece_nihai=False):
         tetiklenen_kurallar,
         key=lambda kural: (
             -kural["oncelik"],
-            -len(kural["kosullar"]) - len(kural.get("semptomlar", [])),
+            -len(kural["kosullar"]),
             kural["kural_id"]
         )
     )
@@ -687,16 +584,6 @@ def olgulari_dogrula(olgular):
 
     if type(agri) in (int, float) and agri > 10:
         hatalar.append("Agri seviyesi 0-10 arasinda olmalidir.")
-
-    semptomlar = olgular.get("semptomlar")
-
-    if semptomlar is not None:
-        if not isinstance(semptomlar, list):
-            hatalar.append("Semptomlar liste olmalidir.")
-        else:
-            for semptom in semptomlar:
-                if not isinstance(semptom, str) or not semptom.strip():
-                    hatalar.append("Semptomlar bos olmayan metinler olmalidir.")
 
     tahliller = olgular.get("tahlil_sonuclari")
 
@@ -752,7 +639,6 @@ if __name__ == "__main__":
         ates=39,
         nabiz=110,
         agri_seviyesi=5,
-        semptomlar=["oksuruk", "halsizlik"],
         baslangic_konumu="Acil_Giris"
     )
 

@@ -37,14 +37,13 @@ ALGORITMA_KONFIGURASYONLARI = [
 
 HAZIR_SENARYOLAR = [
     {
-        "senaryo_adi": "Kritik Kardiyak Vaka (K02 / K13)",
+        "senaryo_adi": "Kritik Kardiyak Vaka (K02)",
         "hasta_id": "H-101",
         "ad_soyad": "Ahmet Yılmaz",
         "yas": 64,
         "ates": 38.6,
         "nabiz": 118,
         "agri_seviyesi": 8.0,
-        "semptomlar": ["gogus_agrisi", "nefes_darligi"],
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 135,
         "diyastolik_tansiyon": 85,
@@ -58,22 +57,20 @@ HAZIR_SENARYOLAR = [
         "ates": 39.2,
         "nabiz": 112,
         "agri_seviyesi": 5.5,
-        "semptomlar": ["oksuruk", "halsizlik"],
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 120,
         "diyastolik_tansiyon": 78,
         "tahlil_sonuclari": {"wbc": 14500, "crp": 35, "hemoglobin": 12.5},
     },
     {
-        # DEGISIKLIK: eski ad "Dolaşım Riski & Anemi Çakışması (K14 → K03)"; yeni K17 kuralıyla karar Sepsis → Yoğun Bakım oldu
-        "senaryo_adi": "Sepsis Şüphesi → Yoğun Bakım (K14 + K15 → K17)",
+        # DEGISIKLIK: eski ad "Dolaşım Riski & Anemi Çakışması"; yeni K15 kuralıyla karar Sepsis → Yoğun Bakım oldu
+        "senaryo_adi": "Sepsis Şüphesi → Yoğun Bakım (K13 + K14 → K15)",
         "hasta_id": "H-103",
         "ad_soyad": "Mehmet Kaya",
         "yas": 59,
         "ates": 38.4,
         "nabiz": 116,
         "agri_seviyesi": 4.0,
-        "semptomlar": ["halsizlik"],
         "baslangic_konumu": "Kurye_Koridoru",
         "sistolik_tansiyon": 84,
         "diyastolik_tansiyon": 55,
@@ -87,49 +84,32 @@ HAZIR_SENARYOLAR = [
         "ates": 34.7,
         "nabiz": 48,
         "agri_seviyesi": 4.0,
-        "semptomlar": ["bilinc_bulanikligi"],
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 95,
         "diyastolik_tansiyon": 62,
         "tahlil_sonuclari": None,
     },
     {
-        "senaryo_adi": "Akut Karın → Ameliyathane (K04 → K20)",
+        "senaryo_adi": "Acil Cerrahi → Ameliyathane (K04 → K18)",
         "hasta_id": "H-105",
         "ad_soyad": "Can Özdemir",
         "yas": 34,
         "ates": 38.7,
         "nabiz": 108,
         "agri_seviyesi": 9.0,
-        "semptomlar": ["karin_agrisi"],
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 118,
         "diyastolik_tansiyon": 76,
         "tahlil_sonuclari": {"wbc": 16800, "crp": 60, "hemoglobin": 14.1},
     },
     {
-        "senaryo_adi": "Menenjit Şüphesi → Yoğun Bakım (K21)",
-        "hasta_id": "H-106",
-        "ad_soyad": "Ayşe Kılıç",
-        "yas": 22,
-        "ates": 39.4,
-        "nabiz": 104,
-        "agri_seviyesi": 7.0,
-        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
-        "baslangic_konumu": "Acil_Giris",
-        "sistolik_tansiyon": 112,
-        "diyastolik_tansiyon": 70,
-        "tahlil_sonuclari": None,
-    },
-    {
         "senaryo_adi": "Düşük Aciliyet → Geç Slot (Modül 3: D)",
-        "hasta_id": "H-107",
+        "hasta_id": "H-106",
         "ad_soyad": "Burak Çelik",
         "yas": 28,
         "ates": 36.8,
         "nabiz": 78,
         "agri_seviyesi": 2.0,
-        "semptomlar": ["bas_agrisi"],
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 122,
         "diyastolik_tansiyon": 80,
@@ -207,18 +187,8 @@ class SistemEntegrasyonu:
     def rastgele_vaka_uret(self):
         """Canlı demo için geçerli sınırlar içinde rastgele acil vaka oluşturur."""
         isimler = ["Ali Vural", "Elif Şahin", "Murat Öztürk", "Selin Yıldız", "Kemal Arslan"]
-        semptom_havuzu = [
-            "gogus_agrisi",
-            "nefes_darligi",
-            "oksuruk",
-            "halsizlik",
-            "karin_agrisi",
-            "bas_agrisi",
-            "bilinc_bulanikligi",
-        ]
         baslangiclar = ["Acil_Giris", "Kurye_Koridoru", "Asansor", "Triyaj_Alani"]
 
-        secili_semptomlar = random.sample(semptom_havuzu, k=random.randint(1, 3))
         return {
             "hasta_id": f"H-{random.randint(200, 999)}",
             "ad_soyad": random.choice(isimler),
@@ -226,7 +196,6 @@ class SistemEntegrasyonu:
             "ates": round(random.uniform(34.5, 40.2), 1),
             "nabiz": random.randint(46, 138),
             "agri_seviyesi": random.randint(2, 19) * 0.5,
-            "semptomlar": secili_semptomlar,
             "baslangic_konumu": random.choice(baslangiclar),
             "sistolik_tansiyon": random.randint(80, 160),
             "diyastolik_tansiyon": random.randint(52, 100),
@@ -412,7 +381,6 @@ class SistemEntegrasyonu:
         ates,
         nabiz,
         agri_seviyesi,
-        semptomlar,
         baslangic_konumu,
         sistolik_tansiyon=None,
         diyastolik_tansiyon=None,
@@ -439,7 +407,6 @@ class SistemEntegrasyonu:
             ates=ates,
             nabiz=nabiz,
             agri_seviyesi=agri_seviyesi,
-            semptomlar=semptomlar,
             baslangic_konumu=baslangic_konumu,
         )
 
@@ -468,7 +435,6 @@ class SistemEntegrasyonu:
                 f"{k} ({olgular[KAYNAK[k]]})" if k in KAYNAK else k
                 for k in kural["kosullar"]
             ]
-            kosullar.extend(kural["semptomlar"])
             cakisma_bilgisi = None
             if len(adim["cakisma_kumesi"]) > 1:
                 idler = ", ".join(k["kural_id"] for k in adim["cakisma_kumesi"])
@@ -522,7 +488,6 @@ class SistemEntegrasyonu:
                 "ates": hasta.ates,
                 "nabiz": hasta.nabiz,
                 "agri_seviyesi": hasta.agri_seviyesi,
-                "semptomlar": hasta.semptomlar,
                 "baslangic_konumu": hasta.baslangic_konumu,
                 "fuzzy_aciliyet_skoru": hasta.fuzzy_aciliyet_skoru,
                 "on_tani_ve_hedef_birim": hasta.on_tani_ve_hedef_birim,
@@ -535,7 +500,6 @@ class SistemEntegrasyonu:
                 "aciklama": modul4_sonuc["aciklama"],
                 "adimlar": adimlar,
                 "onermeler": onermeler,
-                "semptomlar": list(hasta.semptomlar),
                 "tetiklenen_kurallar": modul4_sonuc["cikarim"]["tetiklenen_kurallar"],
                 "iz": modul4_sonuc["cikarim"]["iz"],
             },
@@ -553,7 +517,6 @@ class SistemEntegrasyonu:
         ates,
         nabiz,
         agri_seviyesi,
-        semptomlar,
         sistolik_tansiyon=None,
         diyastolik_tansiyon=None,
         tahlil_sonuclari=None,
@@ -571,7 +534,6 @@ class SistemEntegrasyonu:
             ates=ates,
             nabiz=nabiz,
             agri_seviyesi=agri_seviyesi,
-            semptomlar=semptomlar,
             baslangic_konumu="Acil_Giris",
         )
         hasta.sistolik_tansiyon = sistolik_tansiyon
@@ -604,7 +566,6 @@ if __name__ == "__main__":
         ates=s["ates"],
         nabiz=s["nabiz"],
         agri_seviyesi=s["agri_seviyesi"],
-        semptomlar=s["semptomlar"],
         baslangic_konumu=s["baslangic_konumu"],
         sistolik_tansiyon=s["sistolik_tansiyon"],
         diyastolik_tansiyon=s["diyastolik_tansiyon"],

@@ -26,10 +26,9 @@ from modul4_geri_zincirleme import (
 )
 
 
-def hasta_olustur(yas, ates, nabiz, agri, semptomlar,
+def hasta_olustur(yas, ates, nabiz, agri,
                   sistolik=None, tahlil=None, hasta_id="T-1"):
-    hasta = HastaVakasi(hasta_id, "Test", yas, ates, nabiz, agri,
-                        semptomlar, "Acil_Giris")
+    hasta = HastaVakasi(hasta_id, "Test", yas, ates, nabiz, agri, "Acil_Giris")
     hasta.sistolik_tansiyon = sistolik
     hasta.tahlil_sonuclari = tahlil
     return hasta
@@ -39,7 +38,7 @@ class TestGeriZincirlemeCekirdek(unittest.TestCase):
 
     def test_cok_seviyeli_zincir_kanitlanir(self):
         # K12 <- K11 <- K01 zinciri hedeften geriye kanıtlanmalı
-        hasta = hasta_olustur(70, 39, 110, 5, ["oksuruk"])
+        hasta = hasta_olustur(70, 39, 110, 5)
         sonuc = hedef_sorgula(hasta, "oncelikli_enfeksiyon_degerlendirmesi")
 
         self.assertIs(sonuc["sonuc"], True)
@@ -50,9 +49,9 @@ class TestGeriZincirlemeCekirdek(unittest.TestCase):
         self.assertEqual(agac["alt_hedefler"][0]["kural_id"], "K11")
 
     def test_yanlis_kosulda_budama(self):
-        # Ateş yoksa K01'in ilk koşulu yanlış: öksürük ve üst seviyedeki
+        # Ateş yoksa K01'in koşulu yanlış: üst seviyedeki
         # kalan koşullar hiç kontrol edilmemeli
-        hasta = hasta_olustur(70, 36.8, 120, 2, ["oksuruk"])
+        hasta = hasta_olustur(70, 36.8, 120, 2)
         sonuc = hedef_sorgula(hasta, "oncelikli_enfeksiyon_degerlendirmesi")
 
         self.assertIs(sonuc["sonuc"], False)
@@ -63,26 +62,26 @@ class TestGeriZincirlemeCekirdek(unittest.TestCase):
     def test_eksik_veri_bilinmiyor(self):
         # Tahlil girilmemişse enflamasyon hedefi kanıtlanamaz ama
         # yanlış da denemez: üç değerli mantık -> None
-        hasta = hasta_olustur(60, 38.5, 115, 4, ["halsizlik"])
+        hasta = hasta_olustur(60, 38.5, 115, 4)
         sonuc = hedef_sorgula(hasta, "enflamasyon_riski")
         self.assertIsNone(sonuc["sonuc"])
         self.assertEqual(sonuc["sonuc_metni"], "BILINMIYOR")
 
     def test_geri_zincirleme_daha_az_kural_kontrol_eder(self):
-        hasta = hasta_olustur(55, 36.8, 120, 8, ["gogus_agrisi", "nefes_darligi"])
+        hasta = hasta_olustur(55, 36.8, 120, 8)
         k = hedef_sorgula(hasta, "kardiyak_risk_suphesi")["karsilastirma"]
-        self.assertEqual(k["geri_kontrol_edilen_kural"], 2)
+        self.assertEqual(k["geri_kontrol_edilen_kural"], 1)
         self.assertLess(k["geri_kontrol_edilen_kural"], k["ileri_kontrol_edilen_kural"])
         self.assertTrue(k["ileri_sonucu_ayni"])
 
     def test_onerme_dogrudan_sorgulanabilir(self):
-        hasta = hasta_olustur(70, 36.8, 80, 2, [])
+        hasta = hasta_olustur(70, 36.8, 80, 2)
         sonuc = hedef_sorgula(hasta, "ileri_yas")
         self.assertIs(sonuc["sonuc"], True)
         self.assertEqual(sonuc["karsilastirma"]["geri_kontrol_edilen_kural"], 0)
 
     def test_bilinmeyen_hedef_hatasi(self):
-        hasta = hasta_olustur(40, 37, 80, 2, [])
+        hasta = hasta_olustur(40, 37, 80, 2)
         with self.assertRaises(ValueError):
             hedef_sorgula(hasta, "olmayan_hedef")
 
@@ -105,7 +104,7 @@ class TestIleriGeriTutarlilik(unittest.TestCase):
         for s in HAZIR_SENARYOLAR:
             with self.subTest(senaryo=s["senaryo_adi"]):
                 hasta = hasta_olustur(s["yas"], s["ates"], s["nabiz"],
-                                      s["agri_seviyesi"], s["semptomlar"],
+                                      s["agri_seviyesi"],
                                       s["sistolik_tansiyon"], s["tahlil_sonuclari"],
                                       s["hasta_id"])
                 self.karar_esit_mi(hasta)
@@ -118,7 +117,7 @@ class TestIleriGeriTutarlilik(unittest.TestCase):
             # Tahlillerin bir kısmını boş bırakarak eksik veri durumunu da dene
             tahlil = v["tahlil_sonuclari"] if i % 2 == 0 else None
             hasta = hasta_olustur(v["yas"], v["ates"], v["nabiz"],
-                                  v["agri_seviyesi"], v["semptomlar"],
+                                  v["agri_seviyesi"],
                                   v["sistolik_tansiyon"], tahlil, v["hasta_id"])
             with self.subTest(vaka=i):
                 self.karar_esit_mi(hasta)
@@ -131,7 +130,7 @@ class TestGeriZincirlemeAPI(unittest.TestCase):
         yanit = geri_zincirleme(GeriZincirlemeIstegi(
             hedef="kardiyak_risk_suphesi",
             yas=s["yas"], ates=s["ates"], nabiz=s["nabiz"],
-            agri_seviyesi=s["agri_seviyesi"], semptomlar=s["semptomlar"],
+            agri_seviyesi=s["agri_seviyesi"],
             sistolik_tansiyon=s["sistolik_tansiyon"],
         ))
         self.assertIs(yanit["sonuc"], True)

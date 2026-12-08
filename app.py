@@ -5,7 +5,7 @@ FastAPI Web Sunucusu ve API Uç Noktaları
 """
 
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -43,7 +43,6 @@ class HastaAnalizIstegi(BaseModel):
     ates: float = Field(..., ge=25.0, le=45.0)
     nabiz: int = Field(..., ge=20, le=250)
     agri_seviyesi: float = Field(..., ge=0.0, le=10.0)
-    semptomlar: List[str] = []
     baslangic_konumu: str = "Acil_Giris"
     sistolik_tansiyon: Optional[float] = None
     diyastolik_tansiyon: Optional[float] = None
@@ -68,7 +67,6 @@ class GeriZincirlemeIstegi(BaseModel):
     ates: float = Field(..., ge=25.0, le=45.0)
     nabiz: int = Field(..., ge=20, le=250)
     agri_seviyesi: float = Field(..., ge=0.0, le=10.0)
-    semptomlar: List[str] = []
     sistolik_tansiyon: Optional[float] = None
     diyastolik_tansiyon: Optional[float] = None
     tahlil_sonuclari: Optional[Dict[str, float]] = None
@@ -119,7 +117,6 @@ def hasta_analiz(istek: HastaAnalizIstegi):
             ates=istek.ates,
             nabiz=istek.nabiz,
             agri_seviyesi=istek.agri_seviyesi,
-            semptomlar=istek.semptomlar,
             baslangic_konumu=istek.baslangic_konumu,
             sistolik_tansiyon=istek.sistolik_tansiyon,
             diyastolik_tansiyon=istek.diyastolik_tansiyon,
@@ -178,7 +175,6 @@ def geri_zincirleme(istek: GeriZincirlemeIstegi):
             ates=istek.ates,
             nabiz=istek.nabiz,
             agri_seviyesi=istek.agri_seviyesi,
-            semptomlar=istek.semptomlar,
             sistolik_tansiyon=istek.sistolik_tansiyon,
             diyastolik_tansiyon=istek.diyastolik_tansiyon,
             tahlil_sonuclari=istek.tahlil_sonuclari,

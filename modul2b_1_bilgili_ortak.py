@@ -191,7 +191,7 @@ if __name__ == "__main__":
 
     from modul1_ajan_peas import HastaVakasi
 
-    hasta = HastaVakasi("H-001", "Test Hasta", 54, 38.5, 112, 7, ["gogus agrisi"], "Acil_Giris")
+    hasta = HastaVakasi("H-001", "Test Hasta", 54, 38.5, 112, 7, "Acil_Giris")
     hasta.on_tani_ve_hedef_birim = "Ameliyathane_Kat2"
 
     ajan.hasta_icin_rota_hesapla(hasta, algoritma="UCS")
@@ -199,7 +199,7 @@ if __name__ == "__main__":
     print("Ajan son eylemi     :", ajan.son_eylem)
     print("Algi gecmisi sayisi :", len(ajan.algi_gecmisi))
 
-    hatali_hasta = HastaVakasi("H-002", "Test Hasta 2", 30, 36.8, 80, 2, [], "Acil_Giris")
+    hatali_hasta = HastaVakasi("H-002", "Test Hasta 2", 30, 36.8, 80, 2, "Acil_Giris")
     hatali_hasta.on_tani_ve_hedef_birim = "Kardiyoloji"
     ajan.hasta_icin_rota_hesapla(hatali_hasta, algoritma="UCS")
     print("Grafta olmayan hedef:", hatali_hasta.hesaplanan_rota, "|", ajan.son_eylem)

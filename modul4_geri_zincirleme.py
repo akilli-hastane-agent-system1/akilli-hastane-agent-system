@@ -23,7 +23,6 @@ from modul4_bilgi_tabani import (
     KURALLAR,
     bilgi_tabani_olustur,
     mantiksal_ve,
-    semptom_var,
     cakisma_coz
 )
 from modul4_cikarim_motoru import KAYNAK, ileri_zincirleme
@@ -38,7 +37,7 @@ def kural_sirala(kurallar):
         kurallar,
         key=lambda k: (
             -k["oncelik"],
-            -len(k["kosullar"]) - len(k["semptomlar"]),
+            -len(k["kosullar"]),
             k["kural_id"]
         )
     )
@@ -153,25 +152,16 @@ class GeriZincirlemeMotoru:
         degerler = []
         budanan = []
 
-        # Once onerme kosullari, sonra semptomlar
-        tum_kosullar = ([("onerme", k) for k in kural["kosullar"]]
-                        + [("semptom", s) for s in kural["semptomlar"]])
+        for sira, kosul in enumerate(kural["kosullar"]):
 
-        for sira, (tur, kosul) in enumerate(tum_kosullar):
-
-            if tur == "onerme":
-                alt = self.kanitla(kosul, yol)
-            else:
-                alt = {"hedef": "semptom: " + kosul, "tip": "semptom",
-                       "deger": semptom_var(self.olgular, kosul),
-                       "alt_hedefler": []}
+            alt = self.kanitla(kosul, yol)
 
             alt_hedefler.append(alt)
             degerler.append(alt["deger"])
 
             if alt["deger"] is False:
                 # Kalan kosullar artik sonucu degistiremez
-                budanan = [k for _, k in tum_kosullar[sira + 1:]]
+                budanan = kural["kosullar"][sira + 1:]
                 break
 
         return {
@@ -206,9 +196,6 @@ def ispat_agaci_satirlari(dugum, derinlik=0):
         if dugum["deger"] is None:
             ek += " - olcum girilmemis"
         satirlar.append(f"{girinti}{etiket} {dugum['hedef']}{ek} <- hasta verisi")
-
-    elif dugum["tip"] == "semptom":
-        satirlar.append(f"{girinti}{etiket} {dugum['hedef']}")
 
     elif dugum["tip"] == "kural_yok":
         satirlar.append(f"{girinti}{etiket} {dugum['hedef']} <- bunu ureten kural yok")
@@ -322,7 +309,9 @@ def geri_zincirleme_ile_karar(hasta):
         sorgular.append({"hedef": kural["sonuc_olgusu"],
                          "kural_id": kural["kural_id"],
                          "sonuc": agac["deger"]})
-        if agac["deger"] is True:
+        # Ayni hedefi birden fazla kural uretebilir (orn. K15/K16 sepsis).
+        # Yalnizca hedefi gercekten kanitlayan kural karar adayi olur.
+        if agac["deger"] is True and agac.get("kural_id") == kural["kural_id"]:
             kanitlanan.append(kural)
 
     secilen = cakisma_coz(kanitlanan, sadece_nihai=True)
@@ -346,12 +335,9 @@ def geri_zincirleme_ile_karar(hasta):
 
 if __name__ == "__main__":
 
-    h1 = HastaVakasi("H001", "Test 1", 70, 39, 110, 5,
-                     ["oksuruk", "halsizlik"], "Acil_Giris")
-    h2 = HastaVakasi("H002", "Test 2", 55, 36.8, 120, 8,
-                     ["gogus_agrisi", "nefes_darligi"], "Acil_Giris")
-    h3 = HastaVakasi("H003", "Test 3", 60, 38.5, 115, 4,
-                     ["halsizlik"], "Acil_Giris")
+    h1 = HastaVakasi("H001", "Test 1", 70, 39, 110, 5, "Acil_Giris")
+    h2 = HastaVakasi("H002", "Test 2", 55, 36.8, 120, 8, "Acil_Giris")
+    h3 = HastaVakasi("H003", "Test 3", 60, 38.5, 115, 4, "Acil_Giris")
 
     sorular = [
         (h1, "oncelikli_enfeksiyon_degerlendirmesi"),

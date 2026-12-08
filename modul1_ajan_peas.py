@@ -161,7 +161,7 @@ class AkilliHastaneOrtami:
                 ["Doğru ön tanı ve sevk isabeti", "Çakışma çözümü başarısı", "Adım adım açıklanabilirlik (Explanation)"],
                 "Tıbbi bilgi tabanı (Knowledge Base) ve hasta klinik bulguları (Facts)",
                 ["Ön tanı ve sevk raporu üreteci", "Kural açıklama ekranı"],
-                ["Hasta yaş, ateş, nabız, ağrı ve tansiyon girişleri", "Semptom listesi ve kan tahlili sonuçları (WBC, CRP, Hemoglobin)"]
+                ["Hasta yaş, ateş, nabız, ağrı ve tansiyon girişleri", "Kan tahlili sonuçları (WBC, CRP, Hemoglobin)"]
             )
         ))
         self.ajan_kaydet(AjanTabani(
@@ -177,14 +177,13 @@ class AkilliHastaneOrtami:
 
 class HastaVakasi:
     """Modüller arasında dolaşacak ortak veri paketi."""
-    def __init__(self, hasta_id, ad_soyad, yas, ates, nabiz, agri_seviyesi, semptomlar, baslangic_konumu):
+    def __init__(self, hasta_id, ad_soyad, yas, ates, nabiz, agri_seviyesi, baslangic_konumu):
         self.hasta_id = hasta_id
         self.ad_soyad = ad_soyad
         self.yas = yas
         self.ates = ates
         self.nabiz = nabiz
         self.agri_seviyesi = agri_seviyesi
-        self.semptomlar = semptomlar
         self.baslangic_konumu = baslangic_konumu
 
         # Diğer modüllerin kalıtım alacağı alan

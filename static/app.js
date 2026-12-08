@@ -465,13 +465,11 @@ function modul4TabloGuncelle() {
         const dogrular = Object.entries(m4.onermeler)
             .filter(([, deger]) => deger === true)
             .map(([ad]) => `<span class="rozet rozet-yesil">${ad}</span>`);
-        const semptomRozetleri = (m4.semptomlar || [])
-            .map((s) => `<span class="rozet rozet-mavi">${s}</span>`);
 
         ozetEl.innerHTML = `
             <div><strong>Son Hasta (${durum.sonAnaliz.hasta.ad_soyad}):</strong> ${m4.karar.on_tani} → <strong>${kisaDugumAdi(m4.karar.hedef_birim)}</strong></div>
             <div class="onerme-listesi">
-                ${dogrular.length || semptomRozetleri.length ? [...dogrular, ...semptomRozetleri].join(" ") : '<span class="kucuk-not">Sağlanan risk önermesi yok</span>'}
+                ${dogrular.length ? dogrular.join(" ") : '<span class="kucuk-not">Sağlanan risk önermesi yok</span>'}
             </div>
         `;
     }
@@ -480,7 +478,7 @@ function modul4TabloGuncelle() {
         <th>Kod</th><th>Durum</th><th>Kural Adı</th><th>Koşullar</th><th>Sonuç</th><th>Tip</th><th>Hedef Birim</th><th>Öncelik</th>
     </tr></thead><tbody>`;
     durum.sistemBilgisi.kural_tabani.forEach((k) => {
-        const kosulListesi = [...k.kosullar, ...k.semptomlar.map((s) => `semptom:${s}`)].join(", ");
+        const kosulListesi = k.kosullar.join(", ");
         let satirSinif = "";
         let durumRozet = '<span class="kucuk-not">Tetiklenmedi</span>';
 
@@ -601,19 +599,9 @@ function formuDoldur(vaka) {
     document.getElementById("wbc").value = tahlil.wbc ?? "";
     document.getElementById("crp").value = tahlil.crp ?? "";
     document.getElementById("hemoglobin").value = tahlil.hemoglobin ?? "";
-
-    const secili = new Set(vaka.semptomlar || []);
-    document.querySelectorAll("#semptom-kutulari input[type='checkbox']").forEach((cb) => {
-        cb.checked = secili.has(cb.value);
-    });
 }
 
 function formVerisiniOku() {
-    const semptomlar = [];
-    document.querySelectorAll("#semptom-kutulari input[type='checkbox']:checked").forEach((cb) => {
-        semptomlar.push(cb.value);
-    });
-
     const wbcVal = document.getElementById("wbc").value;
     const crpVal = document.getElementById("crp").value;
     const hbVal = document.getElementById("hemoglobin").value;
@@ -635,7 +623,6 @@ function formVerisiniOku() {
         ates: Number(document.getElementById("ates").value),
         nabiz: Number(document.getElementById("nabiz").value),
         agri_seviyesi: Number(document.getElementById("agri").value),
-        semptomlar,
         baslangic_konumu: document.getElementById("baslangic-konumu").value,
         sistolik_tansiyon: sistolikVal !== "" ? Number(sistolikVal) : null,
         diyastolik_tansiyon: diyastolikVal !== "" ? Number(diyastolikVal) : null,
@@ -909,7 +896,6 @@ async function geriZincirlemeSorgula() {
         ates: form.ates,
         nabiz: form.nabiz,
         agri_seviyesi: form.agri_seviyesi,
-        semptomlar: form.semptomlar,
         sistolik_tansiyon: form.sistolik_tansiyon,
         diyastolik_tansiyon: form.diyastolik_tansiyon,
         tahlil_sonuclari: form.tahlil_sonuclari,

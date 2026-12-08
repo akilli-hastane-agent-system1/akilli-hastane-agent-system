@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ISE 315 - Grup ici feedback duzeltmelerinin test paketi
-  - Modul 4: Yogun bakim / ameliyathane kurallari, bas agrisi ve bilinc bulanikligi
+  - Modul 4: Yogun bakim / ameliyathane kurallari
   - Modul 4: Ciddi vital bulgularin standart muayeneye dusmemesi
   - Modul 3: Kaynak oyununun hastanin aciliyetine gore degismesi
   - Modul 4-5: Bulanik triyaj ile kural tabani arasinda celiski olmamasi
@@ -25,9 +25,8 @@ from modul4_cikarim_motoru import cikarim_yap
 from modul4_geri_zincirleme import hedef_sorgula
 
 
-def hasta_olustur(yas, ates, nabiz, agri, semptomlar, sistolik=None, tahlil=None,
-                  fuzzy=None):
-    hasta = HastaVakasi("F-1", "Test", yas, ates, nabiz, agri, semptomlar, "Acil_Giris")
+def hasta_olustur(yas, ates, nabiz, agri, sistolik=None, tahlil=None, fuzzy=None):
+    hasta = HastaVakasi("F-1", "Test", yas, ates, nabiz, agri, "Acil_Giris")
     hasta.sistolik_tansiyon = sistolik
     hasta.tahlil_sonuclari = tahlil
     hasta.fuzzy_aciliyet_skoru = fuzzy
@@ -46,51 +45,36 @@ class TestModul4KuralTabaniKapsami(unittest.TestCase):
         self.assertIn("Yogun_Bakim", birimler)
         self.assertIn("Ameliyathane_Kat2", birimler)
 
-    def test_tum_arayuz_semptomlari_bir_kurala_bagli(self):
-        arayuz_semptomlari = {"gogus_agrisi", "nefes_darligi", "oksuruk", "halsizlik",
-                              "karin_agrisi", "bas_agrisi", "bilinc_bulanikligi"}
-        kural_semptomlari = {s for k in KURALLAR for s in k["semptomlar"]}
-        self.assertEqual(arayuz_semptomlari - kural_semptomlari, set())
-
     def test_sepsis_yogun_bakima_gider(self):
-        hasta = hasta_olustur(59, 38.4, 116, 4, ["halsizlik"], sistolik=84,
+        hasta = hasta_olustur(59, 38.4, 116, 4, sistolik=84,
                               tahlil={"wbc": 15200, "crp": 42, "hemoglobin": 10.2})
         karar = cikarim_yap(hasta)["karar"]
-        self.assertEqual(karar["kural_id"], "K17")
+        self.assertEqual(karar["kural_id"], "K15")
         self.assertEqual(karar["hedef_birim"], "Yogun_Bakim")
 
-    def test_akut_karin_ameliyathaneye_gider(self):
-        hasta = hasta_olustur(34, 38.7, 108, 9, ["karin_agrisi"], sistolik=118,
+    def test_acil_cerrahi_ameliyathaneye_gider(self):
+        hasta = hasta_olustur(34, 38.7, 108, 9, sistolik=118,
                               tahlil={"wbc": 16800, "crp": 60})
         sonuc = cikarim_yap(hasta)
-        self.assertEqual(sonuc["karar"]["kural_id"], "K20")
+        self.assertEqual(sonuc["karar"]["kural_id"], "K18")
         self.assertEqual(sonuc["karar"]["hedef_birim"], "Ameliyathane_Kat2")
-        # Cok seviyeli zincir: K04 -> K20
+        # Cok seviyeli zincir: K04 -> K18
         idler = [k["kural_id"] for k in sonuc["cikarim"]["tetiklenen_kurallar"]]
-        self.assertLess(idler.index("K04"), idler.index("K20"))
+        self.assertLess(idler.index("K04"), idler.index("K18"))
 
-    def test_menenjit_bas_agrisi_ve_bilinc_bulanikligi_kullanir(self):
-        hasta = hasta_olustur(22, 39.4, 104, 7, ["bas_agrisi", "bilinc_bulanikligi"])
-        karar = cikarim_yap(hasta)["karar"]
-        self.assertEqual(karar["kural_id"], "K21")
-        self.assertEqual(karar["hedef_birim"], "Yogun_Bakim")
+    def test_normal_vaka_muayeneye_gider(self):
+        karar = cikarim_yap(hasta_olustur(40, 36.8, 80, 2))["karar"]
+        self.assertEqual(karar["hedef_birim"], "Muayene_Kat_1")
 
-    def test_bilinc_bulanikligi_tek_basina_sonucu_etkiler(self):
-        normal = cikarim_yap(hasta_olustur(40, 36.8, 80, 2, []))["karar"]
-        bilinc = cikarim_yap(hasta_olustur(40, 36.8, 80, 2, ["bilinc_bulanikligi"]))["karar"]
-        self.assertEqual(normal["hedef_birim"], "Muayene_Kat_1")
-        self.assertEqual(bilinc["kural_id"], "K23")
-        self.assertEqual(bilinc["hedef_birim"], "Triyaj_Alani")
-
-    def test_bas_agrisi_ve_cok_yuksek_tansiyon(self):
-        karar = cikarim_yap(hasta_olustur(60, 36.9, 85, 6, ["bas_agrisi"], sistolik=195))["karar"]
-        self.assertEqual(karar["kural_id"], "K22")
+    def test_cok_yuksek_tansiyon(self):
+        karar = cikarim_yap(hasta_olustur(60, 36.9, 85, 6, sistolik=195))["karar"]
+        self.assertEqual(karar["kural_id"], "K19")
 
     def test_tek_basina_kritik_vitaller_muayeneye_dusmez(self):
         vakalar = [
-            hasta_olustur(50, 36.8, 80, 2, [], sistolik=75),   # hipotansiyon
-            hasta_olustur(50, 36.8, 42, 2, []),                # ciddi bradikardi
-            hasta_olustur(50, 36.8, 145, 2, []),               # ciddi tasikardi
+            hasta_olustur(50, 36.8, 80, 2, sistolik=75),   # hipotansiyon
+            hasta_olustur(50, 36.8, 42, 2),                # ciddi bradikardi
+            hasta_olustur(50, 36.8, 145, 2),               # ciddi tasikardi
         ]
         for hasta in vakalar:
             with self.subTest(nabiz=hasta.nabiz, sistolik=hasta.sistolik_tansiyon):
@@ -99,13 +83,13 @@ class TestModul4KuralTabaniKapsami(unittest.TestCase):
                 self.assertNotEqual(karar["hedef_birim"], "Muayene_Kat_1")
 
     def test_sepsis_iki_alternatif_kural_geri_zincirleme(self):
-        # Sepsis iki kuralla (K17 laboratuvar, K18 solunum) kanitlanabilir.
-        # Laboratuvar yokken geri zincirleme K17'yi dener, olmazsa K18'e gecer.
-        hasta = hasta_olustur(60, 39.0, 120, 3, ["oksuruk"], sistolik=82)
+        # Sepsis iki kuralla (K15 laboratuvar, K16 klinik) kanitlanabilir.
+        # Laboratuvar yokken geri zincirleme K15'i dener, olmazsa K16'ya gecer.
+        hasta = hasta_olustur(60, 39.0, 120, 3, sistolik=82)
         sonuc = hedef_sorgula(hasta, "sepsis_suphesi")
         self.assertIs(sonuc["sonuc"], True)
         denenen = [d["kural_id"] for d in sonuc["ispat_agaci"]["denemeler"]]
-        self.assertEqual(denenen, ["K17", "K18"])
+        self.assertEqual(denenen, ["K15", "K16"])
 
 
 class TestModul3HastayaGoreKaynak(unittest.TestCase):
@@ -157,13 +141,13 @@ class TestModul4Modul5Tutarliligi(unittest.TestCase):
 
     def test_ozel_teshis_bulanik_kurali_ezer(self):
         # Bulanik kritik olsa da daha bilgilendirici K12 teshisi secilmeli
-        hasta = hasta_olustur(72, 39.2, 112, 5, ["oksuruk"], fuzzy=91.2)
+        hasta = hasta_olustur(72, 39.2, 112, 5, fuzzy=91.2)
         self.assertEqual(cikarim_yap(hasta)["karar"]["kural_id"], "K12")
 
     def test_bulanik_kritik_kural_tabanina_yansir(self):
-        hasta = hasta_olustur(45, 37.2, 95, 3, [], fuzzy=91.8)
+        hasta = hasta_olustur(45, 37.2, 95, 3, fuzzy=91.8)
         sonuc = cikarim_yap(hasta)
-        self.assertEqual(sonuc["karar"]["kural_id"], "K26")
+        self.assertEqual(sonuc["karar"]["kural_id"], "K22")
         self.assertTrue(any("fuzzy_aciliyet_skoru = 91.8" in s for s in sonuc["aciklama"]))
 
     def test_1000_rastgele_vakada_celiski_yok(self):

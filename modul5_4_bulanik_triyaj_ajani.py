@@ -140,12 +140,12 @@ if __name__ == "__main__":
     ajan = BulanikTriyajAjani()
 
     test_hastalari = [
-        HastaVakasi("H001", "Normal Hasta", 29, 36.6, 75, 1, ["hafif_bas_agrisi"], "Acil_Giris"),
-        HastaVakasi("H002", "Sınır Geçiş Vakası", 42, 37.5, 100, 3.5, ["halsizlik"], "Acil_Giris"),
-        HastaVakasi("H003", "Orta Riskli Ateşli Vaka", 50, 38.0, 82, 5, ["oksuruk"], "Acil_Giris"),
-        HastaVakasi("H004", "Yüksek Aciliyet Vakası", 58, 38.6, 110, 6.5, ["gogus_agrisi"], "Acil_Giris"),
-        HastaVakasi("H005", "Kritik Sepsis/Taşikardi", 68, 39.8, 132, 9, ["nefes_darligi"], "Acil_Giris"),
-        HastaVakasi("H006", "Hipotermi & Bradikardi", 74, 34.8, 46, 4, ["bilinc_bulanikligi"], "Acil_Giris"),
+        HastaVakasi("H001", "Normal Hasta", 29, 36.6, 75, 1, "Acil_Giris"),
+        HastaVakasi("H002", "Sınır Geçiş Vakası", 42, 37.5, 100, 3.5, "Acil_Giris"),
+        HastaVakasi("H003", "Orta Riskli Ateşli Vaka", 50, 38.0, 82, 5, "Acil_Giris"),
+        HastaVakasi("H004", "Yüksek Aciliyet Vakası", 58, 38.6, 110, 6.5, "Acil_Giris"),
+        HastaVakasi("H005", "Kritik Sepsis/Taşikardi", 68, 39.8, 132, 9, "Acil_Giris"),
+        HastaVakasi("H006", "Hipotermi & Bradikardi", 74, 34.8, 46, 4, "Acil_Giris"),
     ]
 
     print("=" * 82)

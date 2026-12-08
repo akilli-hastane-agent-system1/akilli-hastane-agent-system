@@ -97,17 +97,17 @@ class TestModul3RekabetciArama(unittest.TestCase):
 
 class TestModul4Cikarim(unittest.TestCase):
     def test_cok_seviyeli_enfeksiyon_zinciri(self):
-        hasta = HastaVakasi("H-T1", "Test", 72, 39.2, 112, 5, ["oksuruk"], "Acil_Giris")
+        hasta = HastaVakasi("H-T1", "Test", 72, 39.2, 112, 5, "Acil_Giris")
         sonuc = cikarim_yap(hasta)
         self.assertEqual(sonuc["karar"]["kural_id"], "K12")
         self.assertEqual(sonuc["karar"]["hedef_birim"], "Triyaj_Alani")
         self.assertTrue(any("Tur" in satir for satir in sonuc["aciklama"]))
 
     def test_cakisma_ozgulluk_cozumu(self):
-        hasta = HastaVakasi("H-T2", "Test", 50, 37.0, 120, 6, ["gogus_agrisi", "nefes_darligi"], "Acil_Giris")
+        hasta = HastaVakasi("H-T2", "Test", 50, 37.0, 120, 8, "Acil_Giris")
         hasta.sistolik_tansiyon = 80
         sonuc = cikarim_yap(hasta)
-        # DEGISIKLIK: eskiden sadece karar == "K02" kontrol ediliyordu. Yeni K19 kurali
+        # DEGISIKLIK: eskiden sadece karar == "K02" kontrol ediliyordu. Yeni K17 kurali
         # (kardiyak risk + dusuk tansiyon) nihai karari degistirdigi icin K02-K03
         # ozgulluk kontrolu cakisma_coz ile ayrica yapiliyor.
         tetiklenenler = sonuc["cikarim"]["tetiklenen_kurallar"]
@@ -118,12 +118,12 @@ class TestModul4Cikarim(unittest.TestCase):
         esitler = [k for k in tetiklenenler if k["kural_id"] in ("K02", "K03")]
         self.assertEqual(cakisma_coz(esitler)["kural_id"], "K02")
 
-        # Kardiyak risk + dusuk tansiyon: oncelik 110 olan K19 nihai karar olur
-        self.assertEqual(sonuc["karar"]["kural_id"], "K19")
+        # Kardiyak risk + dusuk tansiyon: oncelik 110 olan K17 nihai karar olur
+        self.assertEqual(sonuc["karar"]["kural_id"], "K17")
         self.assertEqual(sonuc["karar"]["hedef_birim"], "Yogun_Bakim")
 
     def test_hatali_agri_seviyesi(self):
-        hasta = HastaVakasi("H-T3", "Test", 40, 37.0, 80, 15, [], "Acil_Giris")
+        hasta = HastaVakasi("H-T3", "Test", 40, 37.0, 80, 15, "Acil_Giris")
         with self.assertRaises(ValueError):
             cikarim_yap(hasta)
 
@@ -141,8 +141,8 @@ class TestModul5BulanikTriyaj(unittest.TestCase):
 
     def test_kritik_ve_normal_vaka_farki(self):
         ajan = BulanikTriyajAjani()
-        normal = HastaVakasi("H-N", "Normal", 28, 36.6, 75, 1, [], "Acil_Giris")
-        kritik = HastaVakasi("H-K", "Kritik", 68, 39.8, 132, 9, ["nefes_darligi"], "Acil_Giris")
+        normal = HastaVakasi("H-N", "Normal", 28, 36.6, 75, 1, "Acil_Giris")
+        kritik = HastaVakasi("H-K", "Kritik", 68, 39.8, 132, 9, "Acil_Giris")
 
         s_normal = ajan.hasta_degerlendir(normal)
         s_kritik = ajan.hasta_degerlendir(kritik)
@@ -166,7 +166,6 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
                 ates=s["ates"],
                 nabiz=s["nabiz"],
                 agri_seviyesi=s["agri_seviyesi"],
-                semptomlar=s["semptomlar"],
                 baslangic_konumu=s["baslangic_konumu"],
                 sistolik_tansiyon=s["sistolik_tansiyon"],
                 diyastolik_tansiyon=s["diyastolik_tansiyon"],
@@ -197,7 +196,6 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
             ates=39.0,
             nabiz=115,
             agri_seviyesi=6.3,
-            semptomlar=["gogus_agrisi", "nefes_darligi"],
             baslangic_konumu="Triyaj_Alani",
         )
         self.assertEqual(sonuc["hasta"]["hesaplanan_rota"], ["Triyaj_Alani"])
@@ -208,9 +206,9 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
         self.assertEqual(saglik_kontrolu()["aktif_moduller"], [1, 2, 3, 4, 5])
         bilgi = sistem_bilgisi()
         self.assertIn("ortam_karakteristigi", bilgi)
-        self.assertEqual(len(bilgi["kural_tabani"]), 27)  # DEGISIKLIK: 15 -> 27 (K16-K27 eklendi)
+        self.assertEqual(len(bilgi["kural_tabani"]), 23)  # DEGISIKLIK: 15 -> 23 (K15-K23 eklendi)
         self.assertEqual(len(bilgi["bulanik_kurallar"]), 36)
-        self.assertEqual(len(hazir_senaryolar()["senaryolar"]), 7)  # DEGISIKLIK: 4 -> 7 (3 yeni senaryo)
+        self.assertEqual(len(hazir_senaryolar()["senaryolar"]), 6)  # DEGISIKLIK: 4 -> 6 (2 yeni senaryo)
         self.assertIn("hasta_id", rastgele_vaka())
 
         analiz = hasta_analiz(
@@ -219,7 +217,6 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
                 ates=38.6,
                 nabiz=118,
                 agri_seviyesi=8,
-                semptomlar=["gogus_agrisi", "nefes_darligi"],
             )
         )
         self.assertEqual(analiz["modul4_cikarim"]["karar"]["kural_id"], "K02")
