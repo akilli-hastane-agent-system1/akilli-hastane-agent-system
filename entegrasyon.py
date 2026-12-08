@@ -93,6 +93,48 @@ HAZIR_SENARYOLAR = [
         "diyastolik_tansiyon": 62,
         "tahlil_sonuclari": None,
     },
+    {
+        "senaryo_adi": "Akut Karın → Ameliyathane (K04 → K20)",
+        "hasta_id": "H-105",
+        "ad_soyad": "Can Özdemir",
+        "yas": 34,
+        "ates": 38.7,
+        "nabiz": 108,
+        "agri_seviyesi": 9.0,
+        "semptomlar": ["karin_agrisi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 118,
+        "diyastolik_tansiyon": 76,
+        "tahlil_sonuclari": {"wbc": 16800, "crp": 60, "hemoglobin": 14.1},
+    },
+    {
+        "senaryo_adi": "Menenjit Şüphesi → Yoğun Bakım (K21)",
+        "hasta_id": "H-106",
+        "ad_soyad": "Ayşe Kılıç",
+        "yas": 22,
+        "ates": 39.4,
+        "nabiz": 104,
+        "agri_seviyesi": 7.0,
+        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 112,
+        "diyastolik_tansiyon": 70,
+        "tahlil_sonuclari": None,
+    },
+    {
+        "senaryo_adi": "Düşük Aciliyet → Geç Slot (Modül 3: D)",
+        "hasta_id": "H-107",
+        "ad_soyad": "Burak Çelik",
+        "yas": 28,
+        "ates": 36.8,
+        "nabiz": 78,
+        "agri_seviyesi": 2.0,
+        "semptomlar": ["bas_agrisi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 122,
+        "diyastolik_tansiyon": 80,
+        "tahlil_sonuclari": None,
+    },
 ]
 
 
@@ -172,6 +214,7 @@ class SistemEntegrasyonu:
             "halsizlik",
             "karin_agrisi",
             "bas_agrisi",
+            "bilinc_bulanikligi",
         ]
         baslangiclar = ["Acil_Giris", "Kurye_Koridoru", "Asansor", "Triyaj_Alani"]
 

@@ -210,7 +210,7 @@ class TestUctanUcaEntegrasyonVeAPI(unittest.TestCase):
         self.assertIn("ortam_karakteristigi", bilgi)
         self.assertEqual(len(bilgi["kural_tabani"]), 27)  # DEGISIKLIK: 15 -> 27 (K16-K27 eklendi)
         self.assertEqual(len(bilgi["bulanik_kurallar"]), 36)
-        self.assertEqual(len(hazir_senaryolar()["senaryolar"]), 4)
+        self.assertEqual(len(hazir_senaryolar()["senaryolar"]), 7)  # DEGISIKLIK: 4 -> 7 (3 yeni senaryo)
         self.assertIn("hasta_id", rastgele_vaka())
 
         analiz = hasta_analiz(
