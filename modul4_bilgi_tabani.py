@@ -27,7 +27,11 @@ def olgulari_olustur(hasta):
         # Modul 1'de henuz bulunmayan ek tibbi bilgiler
         "sistolik_tansiyon": getattr(hasta, "sistolik_tansiyon", None),
         "diyastolik_tansiyon": getattr(hasta, "diyastolik_tansiyon", None),
-        "tahlil_sonuclari": getattr(hasta, "tahlil_sonuclari", None)
+        "tahlil_sonuclari": getattr(hasta, "tahlil_sonuclari", None),  # DEGISIKLIK: yeni alan icin sona virgul eklendi
+
+        # Modul 5'in hesapladigi bulanik aciliyet skoru (0-100).
+        # Entegrasyonda Modul 5, Modul 4'ten once calistigi icin doludur.
+        "fuzzy_aciliyet_skoru": getattr(hasta, "fuzzy_aciliyet_skoru", None)
     }
 
     return olgular
@@ -53,8 +57,18 @@ def onermeleri_olustur(olgular):
         "ileri_yas": yas >= 65 if yas is not None else None,
         "siddetli_agri": agri >= 7 if agri is not None else None,
         "dusuk_tansiyon": sistolik < 90 if sistolik is not None else None,
-        "yuksek_tansiyon": sistolik >= 140 if sistolik is not None else None
+        "yuksek_tansiyon": sistolik >= 140 if sistolik is not None else None,  # DEGISIKLIK: yeni onermeler icin sona virgul eklendi
+
+        # Tek basina hayati risk tasiyan vital bulgular
+        "kritik_nabiz": (nabiz < 50 or nabiz > 130) if nabiz is not None else None,
+        "cok_yuksek_tansiyon": sistolik >= 180 if sistolik is not None else None
     }
+
+    # Modul 5 ile ortak dil: esikler triyaj_siniflandir ile aynidir
+    # (>= 80 Kritik, >= 60 Yuksek)
+    skor = olgular.get("fuzzy_aciliyet_skoru")
+    onermeler["bulanik_kritik"] = skor >= 80 if skor is not None else None
+    onermeler["bulanik_yuksek"] = skor >= 60 if skor is not None else None
 
     return onermeler
 
@@ -401,6 +415,177 @@ KURALLAR.extend([
 ])
 
 
+# Yogun bakim, ameliyathane, norolojik bulgular, kritik vitaller ve
+# Modul 5 baglantisi icin ek kurallar (K16-K27)
+#
+# Oncelik olcegi: 110 yogun bakim gerektiren hayati durumlar,
+# 105 acil cerrahi, 85-95 acil triyaj.
+# K26/K27 (Modul 5 baglantisi) bir GUVENLIK AGIDIR: onceligi muayeneye
+# yonlendiren kurallarin (en yuksek 55) ustunde, ozel teshis koyan triyaj
+# kurallarinin altindadir. Boylece bulanik triyaj kritik/yuksek diyen hasta
+# standart muayeneye dusmez, ama daha bilgilendirici bir teshis varsa o secilir.
+
+KURALLAR.extend([
+    {
+        "kural_id": "K16",
+        "kural_adi": "Sok suphesi",
+        "kosullar": ["dusuk_tansiyon"],
+        "semptomlar": ["bilinc_bulanikligi"],
+        "sonuc": "Sok suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sok_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Dusuk tansiyon ile birlikte bilinc bulanikligi mevcuttur."
+    },
+    {
+        "kural_id": "K17",
+        "kural_adi": "Sepsis suphesi (laboratuvar)",
+        "kosullar": ["laboratuvar_enflamasyon_bulgusu", "dolanim_risk_bulgusu"],
+        "semptomlar": [],
+        "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sepsis_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 2,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Laboratuvar enflamasyon bulgusu ve dolanim risk bulgusu birliktedir."
+    },
+    {
+        # K17 ile ayni sonucu uretir: iki kural VEYA (OR) gibi calisir
+        "kural_id": "K18",
+        "kural_adi": "Sepsis suphesi (solunum enfeksiyonu)",
+        "kosullar": ["solunum_enfeksiyonu_suphesi", "dolanim_risk_bulgusu"],
+        "semptomlar": [],
+        "sonuc": "Sepsis suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "sepsis_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 3,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Solunum enfeksiyonu suphesi ve dolanim risk bulgusu birliktedir."
+    },
+    {
+        "kural_id": "K19",
+        "kural_adi": "Kardiyojenik sok suphesi",
+        "kosullar": ["kardiyak_risk_suphesi", "dusuk_tansiyon"],
+        "semptomlar": [],
+        "sonuc": "Kardiyojenik sok suphesi - yogun bakim degerlendirmesi",
+        "sonuc_olgusu": "kardiyojenik_sok_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 3,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Kardiyak risk suphesi ile birlikte dusuk tansiyon mevcuttur."
+    },
+    {
+        "kural_id": "K20",
+        "kural_adi": "Akut karin (cerrahi) suphesi",
+        "kosullar": ["acil_karin_agrisi_degerlendirmesi", "yuksek_ates", "yuksek_wbc"],
+        "semptomlar": [],
+        "sonuc": "Akut karin suphesi - acil cerrahi degerlendirme",
+        "sonuc_olgusu": "akut_karin_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 2,
+        "hedef_birim": "Ameliyathane_Kat2",
+        "oncelik": 105,
+        "aciklama": "Siddetli karin agrisina yuksek ates ve yuksek WBC eslik etmektedir."
+    },
+    {
+        "kural_id": "K21",
+        "kural_adi": "Menenjit suphesi",
+        "kosullar": ["yuksek_ates"],
+        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
+        "sonuc": "Menenjit suphesi - acil norolojik degerlendirme",
+        "sonuc_olgusu": "menenjit_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Yogun_Bakim",
+        "oncelik": 110,
+        "aciklama": "Yuksek ates, bas agrisi ve bilinc bulanikligi birliktedir."
+    },
+    {
+        "kural_id": "K22",
+        "kural_adi": "Hipertansif acil durum",
+        "kosullar": ["cok_yuksek_tansiyon"],
+        "semptomlar": ["bas_agrisi"],
+        "sonuc": "Hipertansif acil durum suphesi",
+        "sonuc_olgusu": "hipertansif_acil_suphesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 95,
+        "aciklama": "Sistolik tansiyon 180 ve uzerindedir ve bas agrisi eslik etmektedir."
+    },
+    {
+        "kural_id": "K23",
+        "kural_adi": "Bilinc degisikligi",
+        "kosullar": [],
+        "semptomlar": ["bilinc_bulanikligi"],
+        "sonuc": "Bilinc degisikligi - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "bilinc_degisikligi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 90,
+        "aciklama": "Bilinc bulanikligi tek basina acil degerlendirme gerektirir."
+    },
+    {
+        "kural_id": "K24",
+        "kural_adi": "Kritik nabiz",
+        "kosullar": ["kritik_nabiz"],
+        "semptomlar": [],
+        "sonuc": "Kritik nabiz degeri - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "kritik_nabiz_degerlendirmesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 85,
+        "aciklama": "Nabiz 50'nin altinda veya 130'un uzerindedir."
+    },
+    {
+        "kural_id": "K25",
+        "kural_adi": "Hipotansiyon",
+        "kosullar": ["dusuk_tansiyon"],
+        "semptomlar": [],
+        "sonuc": "Hipotansiyon - acil degerlendirme ihtiyaci",
+        "sonuc_olgusu": "hipotansiyon_degerlendirmesi",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 85,
+        "aciklama": "Sistolik tansiyon 90'in altindadir."
+    },
+    {
+        "kural_id": "K26",
+        "kural_adi": "Bulanik triyaj kritik",
+        "kosullar": ["bulanik_kritik"],
+        "semptomlar": [],
+        "sonuc": "Bulanik triyaj kritik aciliyet - acil mudahale",
+        "sonuc_olgusu": "bulanik_kritik_aciliyet",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 65,
+        "aciklama": "Modul 5 bulanik aciliyet skoru 80 ve uzerindedir."
+    },
+    {
+        "kural_id": "K27",
+        "kural_adi": "Bulanik triyaj yuksek",
+        "kosullar": ["bulanik_yuksek"],
+        "semptomlar": [],
+        "sonuc": "Bulanik triyaj yuksek aciliyet - hizli degerlendirme",
+        "sonuc_olgusu": "bulanik_yuksek_aciliyet",
+        "sonuc_tipi": "nihai",
+        "seviye": 1,
+        "hedef_birim": "Triyaj_Alani",
+        "oncelik": 60,
+        "aciklama": "Modul 5 bulanik aciliyet skoru 60 ve uzerindedir."
+    }
+])
+
+
 # 7. DEGISKENLI YUKLEM KURALLARI 
 
 def degiskenli_kurallari_olustur():
@@ -484,7 +669,8 @@ def olgulari_dogrula(olgular):
 
     sayisal_alanlar = [
         "yas", "ates", "nabiz", "agri_seviyesi",
-        "sistolik_tansiyon", "diyastolik_tansiyon"
+        "sistolik_tansiyon", "diyastolik_tansiyon",  # DEGISIKLIK: sona virgul eklendi
+        "fuzzy_aciliyet_skoru"  # DEGISIKLIK: Modul 5 skoru da sayisal alan olarak dogrulaniyor
     ]
 
     for alan in sayisal_alanlar:

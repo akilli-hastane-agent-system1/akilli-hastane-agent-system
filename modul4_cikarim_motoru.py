@@ -130,7 +130,11 @@ KAYNAK = {
     "yuksek_nabiz": "nabiz", "dusuk_nabiz": "nabiz",
     "ileri_yas": "yas", "siddetli_agri": "agri_seviyesi",
     "dusuk_tansiyon": "sistolik_tansiyon",
-    "yuksek_tansiyon": "sistolik_tansiyon"
+    "yuksek_tansiyon": "sistolik_tansiyon",  # DEGISIKLIK: sona virgul eklendi, alttaki satirlar yeni
+    "kritik_nabiz": "nabiz",
+    "cok_yuksek_tansiyon": "sistolik_tansiyon",
+    "bulanik_kritik": "fuzzy_aciliyet_skoru",
+    "bulanik_yuksek": "fuzzy_aciliyet_skoru"
 }
 
 

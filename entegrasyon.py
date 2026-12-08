@@ -15,8 +15,10 @@ import modul2b_2_a_yildiz  # noqa: F401 - A* algoritmasını otomatik kaydeder
 import modul2b_3_greedy  # noqa: F401 - Greedy algoritmasını otomatik kaydeder
 from modul3_minimax_algoritmasi import OyunDurumu, SAAT_DEGERLERİ, minimax
 from modul3_alfa_beta import alfa_beta
+from modul3_hasta_slot_degerleri import SLOT_BILGISI, hastaya_gore_slot_degerleri
 from modul4_bilgi_tabani import KURALLAR, bilgi_tabani_olustur
 from modul4_cikarim_motoru import KAYNAK, cikarim_yap, secim_gerekcesi
+from modul4_geri_zincirleme import geri_zincirleme_ile_karar, hedef_sorgula, sorgulanabilir_hedefler
 from modul5_1_uyelik_fonksiyonlari import CIKIS_KUMELERI, GIRIS_KUMELERI
 from modul5_2_kural_tabani_mamdani import BULANIK_KURALLAR
 from modul5_4_bulanik_triyaj_ajani import BulanikTriyajAjani
@@ -63,7 +65,8 @@ HAZIR_SENARYOLAR = [
         "tahlil_sonuclari": {"wbc": 14500, "crp": 35, "hemoglobin": 12.5},
     },
     {
-        "senaryo_adi": "Dolaşım Riski & Anemi Çakışması (K14 → K03)",
+        # DEGISIKLIK: eski ad "Dolaşım Riski & Anemi Çakışması (K14 → K03)"; yeni K17 kuralıyla karar Sepsis → Yoğun Bakım oldu
+        "senaryo_adi": "Sepsis Şüphesi → Yoğun Bakım (K14 + K15 → K17)",
         "hasta_id": "H-103",
         "ad_soyad": "Mehmet Kaya",
         "yas": 59,
@@ -88,6 +91,48 @@ HAZIR_SENARYOLAR = [
         "baslangic_konumu": "Acil_Giris",
         "sistolik_tansiyon": 95,
         "diyastolik_tansiyon": 62,
+        "tahlil_sonuclari": None,
+    },
+    {
+        "senaryo_adi": "Akut Karın → Ameliyathane (K04 → K20)",
+        "hasta_id": "H-105",
+        "ad_soyad": "Can Özdemir",
+        "yas": 34,
+        "ates": 38.7,
+        "nabiz": 108,
+        "agri_seviyesi": 9.0,
+        "semptomlar": ["karin_agrisi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 118,
+        "diyastolik_tansiyon": 76,
+        "tahlil_sonuclari": {"wbc": 16800, "crp": 60, "hemoglobin": 14.1},
+    },
+    {
+        "senaryo_adi": "Menenjit Şüphesi → Yoğun Bakım (K21)",
+        "hasta_id": "H-106",
+        "ad_soyad": "Ayşe Kılıç",
+        "yas": 22,
+        "ates": 39.4,
+        "nabiz": 104,
+        "agri_seviyesi": 7.0,
+        "semptomlar": ["bas_agrisi", "bilinc_bulanikligi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 112,
+        "diyastolik_tansiyon": 70,
+        "tahlil_sonuclari": None,
+    },
+    {
+        "senaryo_adi": "Düşük Aciliyet → Geç Slot (Modül 3: D)",
+        "hasta_id": "H-107",
+        "ad_soyad": "Burak Çelik",
+        "yas": 28,
+        "ates": 36.8,
+        "nabiz": 78,
+        "agri_seviyesi": 2.0,
+        "semptomlar": ["bas_agrisi"],
+        "baslangic_konumu": "Acil_Giris",
+        "sistolik_tansiyon": 122,
+        "diyastolik_tansiyon": 80,
         "tahlil_sonuclari": None,
     },
 ]
@@ -148,6 +193,7 @@ class SistemEntegrasyonu:
                 "cikis": CIKIS_KUMELERI,
             },
             "kural_tabani": KURALLAR,
+            "geri_zincirleme_hedefleri": sorgulanabilir_hedefler(),
             "bulanik_kurallar": BULANIK_KURALLAR,
             "moduller": {
                 "modul1": "aktif",
@@ -168,6 +214,7 @@ class SistemEntegrasyonu:
             "halsizlik",
             "karin_agrisi",
             "bas_agrisi",
+            "bilinc_bulanikligi",
         ]
         baslangiclar = ["Acil_Giris", "Kurye_Koridoru", "Asansor", "Triyaj_Alani"]
 
@@ -315,9 +362,15 @@ class SistemEntegrasyonu:
             "agri_seviyesi": agri_seviyesi,
         })
 
-    def kaynak_paylasimi_calistir(self, derinlik=2):
-        """Modül 3: Belirli derinlikte Minimax ve Alfa-Beta algoritmalarını kıyaslar."""
-        baslangic = OyunDurumu(tuple(SAAT_DEGERLERİ))
+    # DEGISIKLIK: 'aciliyet_skoru' parametresi eklendi; eskiden her hasta için sabit SAAT_DEGERLERİ kullanılıyordu
+    def kaynak_paylasimi_calistir(self, derinlik=2, aciliyet_skoru=None):
+        """
+        Modül 3: Belirli derinlikte Minimax ve Alfa-Beta algoritmalarını kıyaslar.
+        aciliyet_skoru verilirse (Modül 5) acil servisin slot değerleri hastaya göre hesaplanır;
+        verilmezse sabit SAAT_DEGERLERİ kullanılır (Modül 3 sekmesindeki genel analiz).
+        """
+        degerler = hastaya_gore_slot_degerleri(aciliyet_skoru)
+        baslangic = OyunDurumu(tuple(degerler), degerler=degerler)  # DEGISIKLIK: eskiden OyunDurumu(tuple(SAAT_DEGERLERİ))
         mm_hamle, mm_puan, mm_dugum = minimax(baslangic, derinlik)
         ab_hamle, ab_puan, ab_dugum = alfa_beta(baslangic, derinlik)
 
@@ -326,15 +379,17 @@ class SistemEntegrasyonu:
 
         return {
             "derinlik": derinlik,
-            "slotlar": SAAT_DEGERLERİ,
+            "aciliyet_skoru": aciliyet_skoru,
+            "slotlar": degerler,  # DEGISIKLIK: eskiden "slotlar": SAAT_DEGERLERİ
+            "slot_zamanlari": {slot: bilgi["zaman"] for slot, bilgi in SLOT_BILGISI.items()},
             "minimax": {
                 "secilen_slot": mm_hamle,
-                "puan": mm_puan,
+                "puan": round(mm_puan, 2),  # DEGISIKLIK: ondalıklı değerler için yuvarlandı
                 "ziyaret_edilen_dugum": mm_dugum,
             },
             "alfa_beta": {
                 "secilen_slot": ab_hamle,
-                "puan": ab_puan,
+                "puan": round(ab_puan, 2),  # DEGISIKLIK: ondalıklı değerler için yuvarlandı
                 "ziyaret_edilen_dugum": ab_dugum,
             },
             "budanan_dugum": budanan,
@@ -447,7 +502,11 @@ class SistemEntegrasyonu:
         )
 
         # Modül 3: Kaynak Tahsisi (Minimax & Alfa-Beta)
-        modul3_sonuc = self.kaynak_paylasimi_calistir(derinlik=kaynak_derinligi)
+        # DEGISIKLIK: Modül 5 aciliyet skoru Modül 3'e aktarılıyor (eskiden sadece derinlik veriliyordu)
+        modul3_sonuc = self.kaynak_paylasimi_calistir(
+            derinlik=kaynak_derinligi,
+            aciliyet_skoru=hasta.fuzzy_aciliyet_skoru,
+        )
         hasta.kaynak_onayi = {
             "secilen_slot": modul3_sonuc["alfa_beta"]["secilen_slot"],
             "puan": modul3_sonuc["alfa_beta"]["puan"],
@@ -484,6 +543,55 @@ class SistemEntegrasyonu:
             "modul2_karsilastirma": modul2_karsilastirma["karsilastirma"],
             "modul3_kaynak": modul3_sonuc,
         }
+
+    def geri_zincirleme_sorgula(
+        self,
+        hedef,
+        hasta_id,
+        ad_soyad,
+        yas,
+        ates,
+        nabiz,
+        agri_seviyesi,
+        semptomlar,
+        sistolik_tansiyon=None,
+        diyastolik_tansiyon=None,
+        tahlil_sonuclari=None,
+    ):
+        """
+        Modül 4 (Ek): Hedef odaklı geriye zincirleme.
+        "Bu hasta için <hedef> doğru mu?" sorusunu ispat ağacıyla yanıtlar,
+        ileri zincirleme ile kural kontrol sayısını karşılaştırır ve
+        tüm nihai hedefler sorgulandığında aynı karara varıldığını gösterir.
+        """
+        hasta = HastaVakasi(
+            hasta_id=hasta_id,
+            ad_soyad=ad_soyad,
+            yas=yas,
+            ates=ates,
+            nabiz=nabiz,
+            agri_seviyesi=agri_seviyesi,
+            semptomlar=semptomlar,
+            baslangic_konumu="Acil_Giris",
+        )
+        hasta.sistolik_tansiyon = sistolik_tansiyon
+        hasta.diyastolik_tansiyon = diyastolik_tansiyon
+        hasta.tahlil_sonuclari = tahlil_sonuclari
+
+        # Canlı demodaki sırayla aynı: önce Modül 5 skoru, sonra Modül 4
+        self.bulanik_ajani.hasta_degerlendir(hasta)
+
+        sorgu = hedef_sorgula(hasta, hedef)
+        geri_karar = geri_zincirleme_ile_karar(hasta)
+        ileri_karar = cikarim_yap(hasta)["karar"]
+
+        sorgu["tum_nihai_hedefler"] = geri_karar
+        sorgu["ileri_zincirleme_karari"] = ileri_karar
+        sorgu["kararlar_tutarli"] = (
+            geri_karar["karar"]["kural_id"] == ileri_karar["kural_id"]
+            and geri_karar["karar"]["hedef_birim"] == ileri_karar["hedef_birim"]
+        )
+        return sorgu
 
 
 if __name__ == "__main__":

@@ -6,27 +6,32 @@ SAAT_DEGERLERİ = {
 }
 
 class OyunDurumu:
-    def __init__(self, bos_saatler, max_saatleri = (), min_saatleri = (), max_sirasi = True):
+    # degerler: {slot: (MAX degeri, MIN degeri)}; verilmezse sabit SAAT_DEGERLERİ
+    # kullanilir. Hastaya ozel degerler modul3_hasta_slot_degerleri.py'de uretilir.
+    # DEGISIKLIK: __init__'e 'degerler' parametresi eklendi (eskiden yoktu)
+    def __init__(self, bos_saatler, max_saatleri = (), min_saatleri = (), max_sirasi = True, degerler = None):
         self.bos_saatler = bos_saatler
         self.max_saatleri = max_saatleri
         self.min_saatleri = min_saatleri
         self.max_sirasi = max_sirasi
+        self.degerler = degerler if degerler is not None else SAAT_DEGERLERİ  # DEGISIKLIK: yeni alan
 
     def hamle_uygula(self, saat):
         bos_saatler = tuple(bos for bos in self.bos_saatler if bos != saat)
 
         if self.max_sirasi:
             return OyunDurumu(
-                bos_saatler, self.max_saatleri + (saat,), self.min_saatleri, False
+                bos_saatler, self.max_saatleri + (saat,), self.min_saatleri, False, self.degerler  # DEGISIKLIK: degerler yeni duruma aktariliyor
             )
 
         return OyunDurumu(
-            bos_saatler, self.max_saatleri, self.min_saatleri + (saat,), True
+            bos_saatler, self.max_saatleri, self.min_saatleri + (saat,), True, self.degerler  # DEGISIKLIK: degerler yeni duruma aktariliyor
         )
 
 def degerlendir(durum):
-    max_puani = sum(SAAT_DEGERLERİ[saat][0] for saat in durum.max_saatleri)
-    min_puani = sum(SAAT_DEGERLERİ[saat][1] for saat in durum.min_saatleri)
+    # DEGISIKLIK: eskiden SAAT_DEGERLERİ[saat] kullaniliyordu; artik duruma ait degerler kullaniliyor
+    max_puani = sum(durum.degerler[saat][0] for saat in durum.max_saatleri)
+    min_puani = sum(durum.degerler[saat][1] for saat in durum.min_saatleri)
     return max_puani - min_puani
 
 def minimax(durum, kalan_derinlik):

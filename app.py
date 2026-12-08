@@ -60,6 +60,20 @@ class RotaKarsilastirIstegi(BaseModel):
     secili_sezgisel: str = "MNHTN"
 
 
+class GeriZincirlemeIstegi(BaseModel):
+    hedef: str = "kardiyak_risk_suphesi"
+    hasta_id: str = "H-001"
+    ad_soyad: str = "Örnek Hasta"
+    yas: int = Field(..., ge=0, le=120)
+    ates: float = Field(..., ge=25.0, le=45.0)
+    nabiz: int = Field(..., ge=20, le=250)
+    agri_seviyesi: float = Field(..., ge=0.0, le=10.0)
+    semptomlar: List[str] = []
+    sistolik_tansiyon: Optional[float] = None
+    diyastolik_tansiyon: Optional[float] = None
+    tahlil_sonuclari: Optional[Dict[str, float]] = None
+
+
 class BulanikHesapIstegi(BaseModel):
     ates: float = Field(..., ge=25.0, le=45.0)
     nabiz: float = Field(..., ge=20.0, le=250.0)
@@ -148,6 +162,26 @@ def bulanik_hesapla(istek: BulanikHesapIstegi):
             ates=istek.ates,
             nabiz=istek.nabiz,
             agri_seviyesi=istek.agri_seviyesi,
+        )
+    except ValueError as hata:
+        raise HTTPException(status_code=400, detail=str(hata)) from hata
+
+
+@app.post("/api/geri-zincirleme")
+def geri_zincirleme(istek: GeriZincirlemeIstegi):
+    try:
+        return sistem.geri_zincirleme_sorgula(
+            hedef=istek.hedef,
+            hasta_id=istek.hasta_id,
+            ad_soyad=istek.ad_soyad,
+            yas=istek.yas,
+            ates=istek.ates,
+            nabiz=istek.nabiz,
+            agri_seviyesi=istek.agri_seviyesi,
+            semptomlar=istek.semptomlar,
+            sistolik_tansiyon=istek.sistolik_tansiyon,
+            diyastolik_tansiyon=istek.diyastolik_tansiyon,
+            tahlil_sonuclari=istek.tahlil_sonuclari,
         )
     except ValueError as hata:
         raise HTTPException(status_code=400, detail=str(hata)) from hata

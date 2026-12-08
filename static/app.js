@@ -737,7 +737,19 @@ async function hastaAnaliziCalistir() {
     document.getElementById("canli-modul2-tablo").innerHTML = modul2TabloOlustur(veri.modul2_karsilastirma, m2.algoritma);
 
     // Modül 3
+    // DEGISIKLIK: hastaya özel slot tablosu eklendi (slot değerleri Modül 5 aciliyet skoruna göre hesaplanır)
+    const slotSatirlari = Object.entries(m3.slotlar).map(([slot, [mx, mn]]) => {
+        const secili = slot === m3.alfa_beta.secilen_slot ? ' class="satir-vurgulu"' : "";
+        const zaman = m3.slot_zamanlari ? m3.slot_zamanlari[slot] : "";
+        return `<tr${secili}><td><strong>${slot}</strong></td><td>${zaman}</td><td>${mx}</td><td>${mn}</td></tr>`;
+    }).join("");
     document.getElementById("canli-modul3-ozet").innerHTML = `
+        <p class="kucuk-not" style="margin-top: 0;">Aciliyet skoru <strong>${m3.aciliyet_skoru ?? "-"}</strong> →
+        Acil (MAX) değeri = (skor / 100) × zaman ağırlığı − kaynak maliyeti &nbsp;|&nbsp; Planlı (MIN) değerleri sabit</p>
+        <table style="margin-bottom: 10px;">
+            <thead><tr><th>Slot</th><th>Zaman</th><th>Acil Servis (MAX)</th><th>Planlı Operasyon (MIN)</th></tr></thead>
+            <tbody>${slotSatirlari}</tbody>
+        </table>
         <table>
             <thead><tr><th>Derinlik</th><th>Seçilen Slot</th><th>Puan</th><th>Minimax Düğüm</th><th>Alfa-Beta Düğüm</th><th>Budanan</th><th>Tasarruf</th></tr></thead>
             <tbody><tr>
@@ -755,6 +767,7 @@ async function hastaAnaliziCalistir() {
     modul1Guncelle();
     modul3TabloGuncelle();
     modul4TabloGuncelle();
+    geriZincirlemeHedefleriniDoldur();
     modul5TabloGuncelle();
 }
 
@@ -862,6 +875,81 @@ async function modul3Yukle() {
     modul3TabloGuncelle();
 }
 
+// Modül 4 (Ek): Geriye doğru zincirleme sorgusu
+function geriZincirlemeHedefleriniDoldur() {
+    const sel = document.getElementById("gz-hedef");
+    if (sel.options.length > 0) return; // listeyi bir kez doldur, kullanıcının seçimini koru
+    sel.innerHTML = "";
+    (durum.sistemBilgisi.geri_zincirleme_hedefleri || []).forEach((h) => {
+        const opt = document.createElement("option");
+        opt.value = h.hedef;
+        opt.textContent = `${h.kural_id} – ${h.aciklama} (${h.sonuc_tipi})`;
+        sel.appendChild(opt);
+    });
+    sel.value = "kardiyak_risk_suphesi";
+}
+
+function ispatSatiriniRenklendir(satir) {
+    const guvenli = satir.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return guvenli
+        .replace("[EVET]", '<span class="gz-evet">[EVET]</span>')
+        .replace("[HAYIR]", '<span class="gz-hayir">[HAYIR]</span>')
+        .replace("[BILINMIYOR]", '<span class="gz-bilinmiyor">[BILINMIYOR]</span>')
+        .replace(/(\(budandi.*\))/, '<span class="gz-budama">$1</span>');
+}
+
+async function geriZincirlemeSorgula() {
+    hataGoster("");
+    const form = formVerisiniOku();
+    const istek = {
+        hedef: document.getElementById("gz-hedef").value,
+        hasta_id: form.hasta_id,
+        ad_soyad: form.ad_soyad,
+        yas: form.yas,
+        ates: form.ates,
+        nabiz: form.nabiz,
+        agri_seviyesi: form.agri_seviyesi,
+        semptomlar: form.semptomlar,
+        sistolik_tansiyon: form.sistolik_tansiyon,
+        diyastolik_tansiyon: form.diyastolik_tansiyon,
+        tahlil_sonuclari: form.tahlil_sonuclari,
+    };
+
+    const yanit = await fetch("/api/geri-zincirleme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(istek),
+    });
+    const veri = await yanit.json();
+    if (!yanit.ok) {
+        hataGoster("Geriye zincirleme hatası: " + JSON.stringify(veri.detail));
+        return;
+    }
+
+    const rozet = veri.sonuc === true ? "rozet-yesil" : veri.sonuc === false ? "rozet-kirmizi" : "rozet-sari";
+    document.getElementById("gz-ozet").innerHTML = `
+        <div><strong>${form.ad_soyad}</strong> için <code>${veri.hedef}</code> doğru mu?
+        <span class="rozet ${rozet}">${veri.sonuc_metni}</span></div>`;
+
+    // İlk satır soru, son satır cevap; aradaki satırlar ağaç
+    const agacSatirlari = veri.aciklama.slice(1, -1);
+    document.getElementById("gz-agac").innerHTML = agacSatirlari.map(ispatSatiriniRenklendir).join("\n");
+
+    const k = veri.karsilastirma;
+    const g = veri.tum_nihai_hedefler;
+    const ileri = veri.ileri_zincirleme_karari;
+    document.getElementById("gz-karsilastirma").innerHTML = `
+        <table><thead><tr><th>Ölçüt</th><th>Geri (Hedef Odaklı)</th><th>İleri (Veri Odaklı)</th></tr></thead>
+        <tbody>
+            <tr><td>Kontrol edilen kural sayısı</td><td><strong>${k.geri_kontrol_edilen_kural}</strong></td><td>${k.ileri_kontrol_edilen_kural}</td></tr>
+            <tr><td>Kontrol edilen / tetiklenen kurallar</td><td>${k.geri_denenen_kurallar.join(" → ") || "-"}</td><td>${k.ileri_tetiklenen_kurallar.join(", ") || "-"}</td></tr>
+            <tr><td>Bu hedef için sonuç aynı mı?</td><td colspan="2">${k.ileri_sonucu_ayni ? "Evet" : "Hayır (eksik veri: geri zincirleme BİLİNMİYOR der)"}</td></tr>
+            <tr><td>Arama tasarrufu</td><td colspan="2"><strong>%${k.tasarruf_yuzde}</strong></td></tr>
+            <tr><td>Tüm nihai hedefler sorgulanınca karar</td><td>${g.karar.kural_id || "Yok"} → ${kisaDugumAdi(g.karar.hedef_birim)} (${g.kontrol_edilen_kural} kontrol)</td><td>${ileri.kural_id || "Yok"} → ${kisaDugumAdi(ileri.hedef_birim)}</td></tr>
+            <tr><td>Kararlar tutarlı mı?</td><td colspan="2">${veri.kararlar_tutarli ? '<span class="rozet rozet-yesil">Tutarlı</span>' : '<span class="rozet rozet-kirmizi">Farklı</span>'}</td></tr>
+        </tbody></table>`;
+}
+
 async function baslat() {
     sekmeKur();
 
@@ -930,9 +1018,11 @@ async function baslat() {
     document.getElementById("btn-lab-karsilastir").addEventListener("click", navigasyonLabCalistir);
     document.getElementById("btn-lab-ozet").addEventListener("click", navigasyonGenelOzetCalistir);
     document.getElementById("btn-m5-hesapla").addEventListener("click", modul5HizliHesapla);
+    document.getElementById("btn-gz-sorgula").addEventListener("click", geriZincirlemeSorgula);
 
     modul1Guncelle();
     modul4TabloGuncelle();
+    geriZincirlemeHedefleriniDoldur();
     modul5TabloGuncelle();
 
     await Promise.all([
